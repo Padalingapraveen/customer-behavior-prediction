@@ -1,0 +1,177 @@
+# ============================================================
+# Customer Behavior Prediction Platform
+# ============================================================
+
+# ------------------------------------------------------------
+# Python Virtual Environments
+# ------------------------------------------------------------
+.demo/
+.venv/
+venv/
+env/
+ENV/
+
+# ------------------------------------------------------------
+# Python Cache and Compiled Files
+# ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# ------------------------------------------------------------
+# Python Build and Distribution
+# ------------------------------------------------------------
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# ------------------------------------------------------------
+# Environment Variables and Secrets
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.template
+
+secrets/
+secrets.toml
+credentials.json
+service_account.json
+*.pem
+*.key
+*.p12
+
+# ------------------------------------------------------------
+# Jupyter Notebook Temporary Files
+# ------------------------------------------------------------
+.ipynb_checkpoints/
+.profile_default/
+.ipython/
+
+# ------------------------------------------------------------
+# Testing and Code Coverage
+# ------------------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+test-results/
+
+# ------------------------------------------------------------
+# Linting and Type Checking
+# ------------------------------------------------------------
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.pytype/
+
+# ------------------------------------------------------------
+# Raw, Intermediate and Processed Datasets
+# ------------------------------------------------------------
+data/raw/*
+data/interim/*
+data/processed/*
+
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# ------------------------------------------------------------
+# Trained Machine Learning and Deep Learning Models
+# ------------------------------------------------------------
+models_artifacts/*
+!models_artifacts/.gitkeep
+
+*.pkl
+*.pickle
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+*.ckpt
+*.safetensors
+
+# ------------------------------------------------------------
+# Experiment Temporary Outputs
+# ------------------------------------------------------------
+mlruns/
+mlartifacts/
+wandb/
+lightning_logs/
+runs/
+checkpoints/
+
+# ------------------------------------------------------------
+# Application Logs
+# ------------------------------------------------------------
+logs/
+*.log
+*.log.*
+
+# ------------------------------------------------------------
+# Database Files and Local Database Storage
+# ------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+
+postgres_data/
+pgdata/
+database_backups/
+
+# ------------------------------------------------------------
+# FastAPI and Application Runtime Files
+# ------------------------------------------------------------
+uploads/
+temp/
+tmp/
+*.pid
+
+# ------------------------------------------------------------
+# Streamlit Local Configuration
+# ------------------------------------------------------------
+.streamlit/secrets.toml
+
+# ------------------------------------------------------------
+# Docker Local Overrides
+# ------------------------------------------------------------
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# ------------------------------------------------------------
+# IDE and Editor Settings
+# ------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# Operating System Files
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ------------------------------------------------------------
+# Temporary Files
+# ------------------------------------------------------------
+*.tmp
+*.temp
+*.bak
+*.orig

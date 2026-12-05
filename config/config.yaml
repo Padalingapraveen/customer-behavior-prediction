@@ -1,0 +1,230 @@
+project:
+  name: Customer Behavior Prediction Platform
+  version: 1.0.0
+  random_seed: 42
+paths:
+  raw_data: data/raw
+  interim_data: data/interim
+  processed_data: data/processed
+  model_artifacts: models_artifacts
+dataset:
+  name: Online Retail II
+  uci_id: 502
+  filename: online_retail_II.xlsx
+  sheets:
+  - Year 2009-2010
+  - Year 2010-2011
+  required_columns:
+  - Invoice
+  - StockCode
+  - Description
+  - Quantity
+  - InvoiceDate
+  - Price
+  - Customer ID
+  - Country
+logging:
+  level: INFO
+  format: '%(asctime)s | %(levelname)s | %(name)s | %(message)s'
+  date_format: '%Y-%m-%d %H:%M:%S'
+validation:
+  expected_start_date: '2009-12-01'
+  expected_end_date: '2011-12-09'
+  max_null_rates:
+    invoice: 0.0
+    stock_code: 0.0
+    description: 0.01
+    quantity: 0.0
+    invoice_date: 0.0
+    price: 0.0
+    customer_id: 0.25
+    country: 0.0
+cleaning:
+  remove_exact_duplicates: true
+  cancellation_prefix: C
+  administrative_stock_codes:
+  - POST
+  - DOT
+  - M
+  - C2
+  - D
+  - S
+  - BANK CHARGES
+  - ADJUST
+  - ADJUST2
+  - AMAZONFEE
+  - CRUK
+  - B
+  - TEST001
+  - TEST002
+  voucher_prefixes:
+  - GIFT_
+  unresolved_stock_codes:
+  - C3
+  - GIFT
+  outlier:
+    iqr_multiplier: 1.5
+  output:
+    master_transactions: master_transactions.csv
+    customer_transactions: customer_transactions.csv
+    product_transactions: product_transactions.csv
+    cleaning_summary: cleaning_summary.csv
+eda:
+  top_n_products: 10
+  top_n_countries: 10
+  visualization:
+    histogram_bins: 50
+    scatter_sample_size: 10000
+  vif:
+    warning_threshold: 5.0
+    high_threshold: 10.0
+features:
+  prediction_date: '2011-09-01'
+  churn_window_days: 90
+  minimum_purchase_orders: 1
+  clv_window_days: 90
+  observation_end_exclusive: '2011-12-09'
+  seasonality:
+    periods_per_year: 4
+  discount:
+    minimum_reference_observations: 3
+  engagement:
+    recency_weight: 0.3333333333333333
+    frequency_weight: 0.3333333333333333
+    monetary_weight: 0.3333333333333333
+  categories:
+    priority:
+    - seasonal
+    - toys_games
+    - bags_accessories
+    - kitchen_dining
+    - garden_outdoor
+    - home_decor
+    - gifts_stationery
+    keywords:
+      seasonal:
+      - CHRISTMAS
+      - EASTER
+      - PARTY
+      - BUNTING
+      toys_games:
+      - TOY
+      - PUZZLE
+      - GAME
+      - SNAP CARDS
+      - HARMONICA
+      - ALPHABET BLOCK
+      - GLIDER
+      - NESTING BOX
+      bags_accessories:
+      - BAG
+      - SHOPPER
+      - PURSE
+      - WALLET
+      - NECKLACE
+      - BRACELET
+      - EARRINGS
+      - SILK FAN
+      - UMBRELLA
+      - HAND WARMER
+      - HAIR CLIP
+      - KEY RING
+      - KEYRING
+      - MINI CASE
+      kitchen_dining:
+      - CAKE
+      - MUG
+      - BOWL
+      - CUP
+      - PLATE
+      - CUTLERY
+      - BAKING
+      - RECIPE
+      - CAKESTAND
+      - STORAGE JAR
+      - POPCORN HOLDER
+      - SNACK BOX
+      - LUNCH BOX
+      - TEA GLASS
+      - TEACUP
+      - SAUCER
+      - JAM MAKING
+      - KITCHEN SCALE
+      - TEA SET
+      - BISCUIT TIN
+      - TEAPOT
+      - JUG
+      - BREAD BIN
+      - APRON
+      - DISH
+      - TRAY
+      garden_outdoor:
+      - GARDEN
+      - PLANT
+      - PLANTER
+      - WATERING
+      - PARASOL
+      - PICNIC BASKET
+      - FLYTRAP
+      - SUNFLOWER IN TIN
+      - TRELLIS
+      home_decor:
+      - CANDLE
+      - FRAME
+      - MIRROR
+      - CLOCK
+      - ORNAMENT
+      - T-LIGHT
+      - SIGN
+      - CUSHION
+      - TRINKET
+      - LIGHT
+      - LANTERN
+      - HEART OF WICKER
+      - BUILDING BLOCK WORD
+      - STORAGE CUBE
+      - DOORMAT
+      - DOOR MAT
+      - CABINET
+      - CHEST
+      - PHOTO SHELF
+      - COAT HANGER
+      - COAT RACK
+      - DECORATION
+      - QUILTED THROW
+      - STORAGE BOX
+      - HOT WATER BOTTLE
+      - HOTTIE
+      - CLOTHES PEG
+      - INCENSE
+      - DRAWER KNOB
+      - GARLAND
+      gifts_stationery:
+      - CARD
+      - PAPER
+      - NOTEBOOK
+      - PENCIL
+      - WRAP
+      - RIBBON
+      - BLACK BOARD
+      - BLACKBOARD
+      - CHALKBOARD
+      - MEMOBOARD
+      - MEMO BOARD
+      - GIFT TAG
+      - PEN
+      - SEWING BOX
+      - SEWING KIT
+      - FELTCRAFT
+      - PAINT SET
+      - COLOURING SET
+    fallback: other
+  trend:
+    period: M
+  defaults:
+    purchase_gap_variance: 0.0
+    purchase_frequency_trend: 0.0
+  output:
+    customer_features: customer_features.csv
+    advanced_customer_features: advanced_customer_features.csv
+    customer_targets: customer_targets.csv
