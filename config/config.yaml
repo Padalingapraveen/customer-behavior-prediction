@@ -228,3 +228,68 @@ features:
     customer_features: customer_features.csv
     advanced_customer_features: advanced_customer_features.csv
     customer_targets: customer_targets.csv
+
+# ============================================================
+# Machine Learning Configuration
+# ============================================================
+
+modeling:
+  split:
+    train_size: 0.70
+    validation_size: 0.15
+    test_size: 0.15
+    stratify: true
+
+  cross_validation:
+    n_splits: 5
+    shuffle: true
+    scoring: roc_auc
+
+  targets:
+    churn: churn_label
+    clv: future_clv
+    purchase_timing: next_purchase_days
+    purchase_category: next_purchase_category
+
+  preprocessing:
+    identifier_columns:
+      - customer_id
+      - prediction_date
+
+    excluded_target_columns:
+      - churn_label
+      - future_clv
+      - next_purchase_days
+      - next_purchase_category
+
+    recalculate_engagement: true
+
+  classification:
+    positive_label: 1
+    probability_threshold: 0.50
+
+  logistic_regression:
+    C: 1.0
+    penalty: l2
+    solver: lbfgs
+    max_iter: 2000
+    class_weight: null
+
+  decision_tree:
+    criterion: gini
+    max_depth: 5
+    min_samples_split: 10
+    min_samples_leaf: 5
+    class_weight: null
+
+  performance_targets:
+    churn_roc_auc: 0.80
+    churn_recall: 0.70
+    clv_r2: 0.60
+
+  output:
+    split_manifest: customer_splits.csv
+    experiment_log: model_experiments.csv
+    logistic_regression: logistic_regression.joblib
+    decision_tree: decision_tree.joblib
+
