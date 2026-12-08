@@ -266,7 +266,7 @@ def test_complete_regression_workflow(
     assert len(records) == 1
 
     assert records[0]["model_name"] == "clv_regression"
-    
+
     logged_parameters = json.loads(
         records[0]["parameters"]
     )
@@ -277,7 +277,7 @@ def test_complete_regression_workflow(
     )
 
     assert logged_parameters["n_estimators"] == 20
-    
+
     assert float(records[0]["r2"]) == pytest.approx(
         result["r2"]
     )
