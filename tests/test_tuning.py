@@ -12,7 +12,8 @@ from src.models.dataset import get_predictor_columns
 from src.models.random_forest import build_random_forest
 from src.models.xgboost_model import build_xgboost
 from src.utils.config import load_config
-
+from src.models.knn_model import build_knn
+from src.models.lightgbm_model import build_lightgbm
 
 @pytest.fixture
 def sample_data() -> tuple[pd.DataFrame, pd.Series]:
@@ -59,7 +60,15 @@ def small_search(
         "learning_rate": [0.05, 0.1],
         "max_depth": [2, 3],
     }
+    config["modeling"]["tuning"]["lightgbm"] = {
+        "n_estimators": [10, 20],
+        "num_leaves": [7, 15],
+    }
 
+    config["modeling"]["tuning"]["knn"] = {
+        "n_neighbors": [3, 5],
+        "weights": ["uniform", "distance"],
+    }
     monkeypatch.setattr(
         tuning,
         "load_config",
@@ -105,10 +114,14 @@ def test_cross_validator() -> None:
     assert cv.shuffle is True
     assert cv.random_state == 42
 
-
 @pytest.mark.parametrize(
     "name",
-    ["random_forest", "xgboost"],
+    [
+        "random_forest",
+        "xgboost",
+        "lightgbm",
+        "knn",
+    ],
 )
 def test_hyperparameter_search(
     name: str,
@@ -123,11 +136,18 @@ def test_hyperparameter_search(
 
     if name == "random_forest":
         model = build_random_forest()
-    else:
+
+    elif name == "xgboost":
         model = build_xgboost().set_params(
             model__n_estimators=20,
             model__early_stopping_rounds=5,
         )
+
+    elif name == "lightgbm":
+        model = build_lightgbm()
+
+    else:
+        model = build_knn()
 
     search = tuning.tune_model(
         name,
@@ -147,4 +167,24 @@ def test_hyperparameter_search(
     )
 
     assert probabilities.shape == (len(X), 2)
+
     assert np.isfinite(probabilities).all()
+
+def test_lightgbm_search_space() -> None:
+    """Verify LightGBM parameter names."""
+
+    space = tuning.get_search_space("lightgbm")
+
+    assert "model__n_estimators" in space
+    assert "model__num_leaves" in space
+    assert "model__learning_rate" in space
+
+
+def test_knn_search_space() -> None:
+    """Verify KNN parameter names."""
+
+    space = tuning.get_search_space("knn")
+
+    assert "model__n_neighbors" in space
+    assert "model__weights" in space
+    assert "model__p" in space

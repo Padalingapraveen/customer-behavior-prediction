@@ -27,6 +27,8 @@ def get_search_space(
     if model_name not in {
         "random_forest",
         "xgboost",
+        "lightgbm",
+        "knn",
     }:
         raise ValueError(
             f"Unsupported tuning model: {model_name}"
