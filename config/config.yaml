@@ -392,3 +392,51 @@ modeling:
     knn: knn.joblib
     clv_regression: clv_regression.joblib
     regression_experiment_log: regression_experiments.csv
+
+# ============================================================
+# Customer Segmentation Configuration
+# ============================================================
+
+segmentation:
+  features:
+    - recency_days
+    - frequency
+    - monetary_total
+    - average_basket_size
+    - purchase_frequency_trend
+    - purchase_gap_variance
+    - return_rate
+    - discount_sensitivity
+
+  log_transform:
+    - frequency
+    - monetary_total
+    - average_basket_size
+    - purchase_gap_variance
+    - return_rate
+
+  cluster_search:
+    min_clusters: 2
+    max_clusters: 10
+
+  kmeans:
+    init: k-means++
+    n_init: 20
+    max_iter: 300
+    tol: 0.0001
+    algorithm: lloyd
+
+  gmm:
+    covariance_type: full
+    n_init: 5
+    max_iter: 300
+    tol: 0.001
+    reg_covar: 0.000001
+
+  output:
+    kmeans_model: kmeans_segmentation.joblib
+    gmm_model: gmm_segmentation.joblib
+    selected_model: customer_segmentation.joblib
+    comparison: segmentation_comparison.csv
+    assignments: customer_segments.csv
+    profiles: segment_profiles.csv
