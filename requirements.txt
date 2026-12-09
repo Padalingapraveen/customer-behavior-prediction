@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 anyio==4.16.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
@@ -23,8 +24,10 @@ et_xmlfile==2.0.0
 exceptiongroup==1.3.2
 executing==2.3.0
 fastjsonschema==2.22.3
+filelock==4.1.0
 fonttools==4.65.0
 fqdn==1.6.0
+fsspec==2026.9.0
 h11==0.16.0
 httpcore==1.0.9
 httpx==0.29.0
@@ -56,11 +59,13 @@ MarkupSafe==3.0.4
 matplotlib==3.10.1
 matplotlib-inline==0.2.2
 mistune==3.4.0
+mpmath==1.3.0
 narwhals==2.30.0
 nbclient==0.11.0
 nbconvert==7.17.2
 nbformat==5.11.1
 nest-asyncio==1.6.0
+networkx==3.4.2
 notebook_shim==0.2.4
 numpy==1.26.4
 openpyxl==3.1.5
@@ -104,10 +109,12 @@ six==1.17.0
 soupsieve==2.10
 stack-data==0.6.3
 statsmodels==0.14.4
+sympy==1.14.0
 terminado==0.18.1
 threadpoolctl==3.6.0
 tinycss2==1.5.1
 tomli==2.5.0
+torch==2.8.0+cpu
 tornado==6.5.10
 traitlets==5.16.1
 typing_extensions==4.16.0
