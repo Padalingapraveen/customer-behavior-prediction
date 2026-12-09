@@ -455,4 +455,3 @@ def test_missing_preprocessor_file(
         load_ann_preprocessor(
             tmp_path / "missing.joblib"
         )
-
