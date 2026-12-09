@@ -446,6 +446,40 @@ modeling:
       model_comparison: churn_model_comparison.csv
       selection_metadata: churn_model_selection.json
 
+  lstm:
+    max_sequence_length: 100
+    numeric_features: [purchase_amount, purchase_gap_days, days_before_cutoff]
+    numeric_transform: log1p_standardize
+    hidden_size: 32
+    num_layers: 1
+    dropout: 0.2
+    device: cpu
+    num_threads: 4
+    deterministic: true
+    batch_size: 32
+    max_epochs: 100
+    optimizer: adam
+    learning_rate: 0.001
+    weight_decay: 0.0
+    loss: smooth_l1
+    early_stopping:
+      monitor: mae
+      mode: min
+      patience: 10
+      min_delta: 0.0001
+    cross_validation:
+      n_splits: 5
+      shuffle: true
+      early_stopping_validation_size: 0.15
+    output:
+      directory: lstm
+      model: lstm_purchase_timing.pt
+      preprocessor: lstm_preprocessor.joblib
+      metadata: lstm_metadata.json
+      experiment_log: lstm_experiments.csv
+      training_history: lstm_training_history.csv
+      learning_curves: lstm_learning_curves.png
+
 # ============================================================
 # Customer Segmentation Configuration
 # ============================================================

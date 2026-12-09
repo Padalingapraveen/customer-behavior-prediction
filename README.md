@@ -1,27 +1,220 @@
 # Customer Behavior Prediction Platform
 
-A Python-based customer analytics platform designed to predict customer churn, customer lifetime value (CLV), next-purchase timing and product preferences using historical retail transactions.
+A machine learning and deep learning platform designed to analyze historical retail transactions, predict customer churn, estimate customer lifetime value, forecast next-purchase timing and support data-driven customer retention strategies.
 
-## Current Status
+## Project Status
 
-Week 1 completed — Data Processing, Exploratory Data Analysis (EDA) and Feature Engineering. Machine learning models are not yet implemented.
+**Current milestone: Week 3 — Day 12**
 
-## Completed Features
+- Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
+- Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
+- Day 11: Artificial Neural Network for churn prediction — Completed.
+- Day 12: LSTM-based purchase timing prediction — Implemented and tested.
+- Remaining: Autoencoder anomaly detection, explainable AI, REST API, dashboard and Docker deployment.
 
-- Processing of 1,067,371 retail transaction records.
-- Data cleaning, validation, duplicate removal and return handling.
-- Exploratory data analysis and customer behavior analysis.
+## Key Features
+
+### Data Processing and Analytics
+
+- Processing of 1,067,371 historical retail transaction records.
+- Automated data cleaning, validation and duplicate removal.
+- Explicit handling of missing customer identifiers, returns and invalid transactions.
+- Exploratory analysis of revenue, customer behavior, products, countries and seasonal purchasing patterns.
 - Generation of 20 historical predictors for 5,224 customers.
-- Churn, future CLV, next-purchase timing and category target generation.
-- Temporal data leakage prevention and automated testing.
+- Point-in-time feature engineering and temporal leakage prevention.
+
+### Customer Churn Prediction
+
+Implemented and evaluated seven classification models:
+
+- Logistic Regression
+- Decision Tree
+- Random Forest
+- XGBoost
+- LightGBM
+- K-Nearest Neighbors
+- Artificial Neural Network
+
+The classification workflow includes reproducible customer-level data splitting, training-only preprocessing, cross-validation, hyperparameter optimization and validation-based model comparison.
+
+### Customer Lifetime Value Prediction
+
+- Future customer value estimation using regression models.
+- Historical customer spending and behavioral features.
+- Evaluation using MAE, RMSE and R².
+- Comparison against statistical baselines.
+
+The current CLV target represents net customer spending over a defined 90-day future window rather than unrestricted lifetime revenue.
+
+### Customer Segmentation
+
+- K-Means clustering.
+- Gaussian Mixture Models.
+- Silhouette score and Davies-Bouldin index evaluation.
+- Automated cluster profiling and business-oriented segment naming.
+
+Four customer segments were identified:
+
+| Segment | Customers |
+|---|---:|
+| High-Return Customers | 67 |
+| Recent Declining Buyers | 179 |
+| High-Value Active Customers | 2,566 |
+| Dormant Low-Value Customers | 2,412 |
+| Total | 5,224 |
+
+### Deep Learning
+
+#### Artificial Neural Network
+
+A PyTorch-based binary classification network incorporating:
+
+- Fully connected layers.
+- Batch normalization.
+- ReLU activation.
+- Dropout regularization.
+- Early stopping.
+- Five-fold cross-validation.
+- Best-weight restoration.
+- Reproducible model persistence.
+
+#### LSTM Purchase Timing Prediction
+
+A PyTorch-based recurrent neural network that estimates the number of days until a customer's next purchase, conditional on purchasing within the 90-day prediction horizon.
+
+The implementation includes:
+
+- Chronologically ordered purchase sequences.
+- Invoice-level purchase aggregation.
+- Historical purchase amounts and purchase gaps.
+- Product category encoding.
+- Training-only feature normalization.
+- Variable-length sequence batching.
+- Packed sequence processing.
+- Smooth L1 regression loss.
+- Adam optimization.
+- Early stopping and best-weight restoration.
+- Five-fold cross-validation with isolated inner validation.
+- Statistical baseline comparison.
+- Model and preprocessing persistence.
+- Prediction reproduction and artifact integrity verification.
+
+## Model Performance
+
+### Churn Classification
+
+Validation results:
+
+| Model | ROC-AUC |
+|---|---:|
+| LightGBM | 0.8103 |
+| Random Forest | 0.8068 |
+| Logistic Regression | 0.8043 |
+| Artificial Neural Network | 0.8024 |
+| K-Nearest Neighbors | 0.8017 |
+| XGBoost | 0.7983 |
+| Decision Tree | 0.7885 |
+
+LightGBM is the current provisional churn model.
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 75.26% |
+| Precision | 75.45% |
+| Recall | 84.19% |
+| F1-score | 79.58% |
+| ROC-AUC | 0.8103 |
+| Mean cross-validation ROC-AUC | 0.7978 |
+
+The validation ROC-AUC and recall exceed the PRD targets. Mean cross-validation ROC-AUC remains slightly below 0.80.
+
+### CLV Regression
+
+Current provisional Extra Trees regression results:
+
+| Metric | Validation Result |
+|---|---:|
+| MAE | 465.33 |
+| RMSE | 2,993.83 |
+| R² | 0.6607 |
+| Mean cross-validation R² | 0.5067 |
+
+Although validation R² exceeds the PRD target of 0.60, cross-validation performance remains below that target.
+
+### Customer Segmentation
+
+| Metric | Selected K-Means Model |
+|---|---:|
+| Number of clusters | 4 |
+| Silhouette score | 0.3686 |
+| Davies-Bouldin index | 1.0001 |
+
+### LSTM Purchase Timing
+
+| Architecture Parameter | Value |
+|---|---|
+| Framework | PyTorch |
+| Input dimensions | 11 |
+| Hidden units | 32 |
+| Recurrent layers | 1 |
+| Maximum sequence length | 100 |
+| Trainable parameters | 5,793 |
+| Batch size | 32 |
+| Learning rate | 0.001 |
+| Maximum epochs | 100 |
+| Early stopping patience | 10 |
+| Training customers | 1,565 |
+| Validation customers | 335 |
+| Best epoch | 20 |
+| Completed epochs | 30 |
+
+Validation performance:
+
+| Model | MAE (days) | RMSE (days) | R² |
+|---|---:|---:|---:|
+| Mean baseline | 22.3974 | 26.1641 | -0.0009 |
+| Median baseline | 22.1717 | 26.5533 | -0.0309 |
+| LSTM | 20.0231 | 24.2402 | 0.1409 |
+
+The LSTM reduced validation MAE by 10.60% compared with the mean baseline and 9.69% compared with the median baseline.
+
+Five-fold cross-validation:
+
+| Metric | Result |
+|---|---:|
+| Mean MAE | 20.6799 days |
+| MAE standard deviation | 1.2465 days |
+| Mean RMSE | 24.5437 days |
+| Mean R² | 0.0670 |
+| OOF MAE improvement over mean baseline | 5.86% |
+| OOF MAE improvement over median baseline | 5.01% |
+
+All five folds outperformed both statistical baselines.
+
+All reported supervised model results remain provisional. Independent test-set evaluation has not yet been performed.
 
 ## Technology Stack
 
-Python 3.10, Pandas, NumPy, OpenPyXL, Matplotlib, Seaborn, Plotly, Jupyter, PyYAML, Pytest and Ruff.
+| Category | Technologies |
+|---|---|
+| Programming | Python 3.10 |
+| Data processing | Pandas, NumPy, OpenPyXL |
+| Visualization | Matplotlib, Seaborn, Plotly |
+| Machine learning | Scikit-learn, XGBoost, LightGBM |
+| Deep learning | PyTorch |
+| Model persistence | Joblib, PyTorch state dictionaries |
+| Experiment tracking | Structured CSV logs and JSON metadata |
+| Configuration | YAML |
+| Exploration | Jupyter Notebook |
+| Testing | Pytest, pytest-cov |
+| Code quality | Ruff |
+| Version control | Git and GitHub |
+
+Planned technologies include SHAP, LIME, FastAPI, PostgreSQL, Streamlit and Docker Compose.
 
 ## Installation
 
-Clone the repository and open its root directory. Replace `<repository-url>` with the actual Git repository URL.
+Clone the repository and open its root directory. Replace the repository URL placeholder with the actual Git repository URL.
 
 ```powershell
 git clone <repository-url>
@@ -32,7 +225,15 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-Use Python 3.10 (tested with Python 3.10.11). On Linux/macOS, activate the environment with `source .demo/bin/activate` instead.
+Development and testing have been performed using Python 3.10.11 on Windows with CPU-based PyTorch.
+
+On Linux or macOS, activate the virtual environment using:
+
+```bash
+source .demo/bin/activate
+```
+
+Platform-specific dependency compatibility will be finalized during deployment.
 
 ## Dataset Setup
 
@@ -44,85 +245,202 @@ Place the Excel workbook at:
 data/raw/online_retail_II.xlsx
 ```
 
-The workbook must contain both `Year 2009-2010` and `Year 2010-2011` sheets. Raw and generated datasets are excluded from Git. Manual download is used because the automated UCI import was unavailable during development.
+The workbook must contain both worksheets:
 
-## Run the Project
+- Year 2009-2010
+- Year 2010-2011
 
-Execute these commands from the repository root in order:
+Manual download is used because the automated UCI import was unavailable during development.
+
+Raw datasets, generated datasets and trained model artifacts are excluded from Git.
+
+## Data Preparation
+
+Execute the following commands from the repository root:
 
 ```powershell
 python -m src.data.pipeline
 python -m src.features.pipeline
 ```
 
-The first command cleans and validates the dataset. The second generates historical features and future targets.
+The first command cleans and validates the historical transactions. The second generates customer features and future prediction targets.
 
-Expected processed outputs:
+Expected processed outputs for the original dataset and configuration:
 
 | File | Rows | Columns |
-| --- | ---: | ---: |
-| `data/processed/customer_features.csv` | 5,224 | 11 |
-| `data/processed/advanced_customer_features.csv` | 5,224 | 22 |
-| `data/processed/customer_targets.csv` | 5,224 | 6 |
+|---|---:|---:|
+| data/processed/customer_features.csv | 5,224 | 11 |
+| data/processed/advanced_customer_features.csv | 5,224 | 22 |
+| data/processed/customer_targets.csv | 5,224 | 6 |
 
-These counts apply to the original dataset and committed configuration.
+The configured prediction cutoff is September 1, 2011, with a 90-day future observation window.
 
-## Run Automated Tests
+## LSTM Model Artifacts
 
-The current automated test suite uses test fixtures and can be run without downloading the full retail dataset.
+The official purchase timing experiment produces six artifacts under:
 
-```powershell
-python -m pytest tests -q
-python -m pytest tests --cov=src --cov-report=term-missing
-python -m ruff check src tests
+```text
+models_artifacts/lstm/
 ```
 
-Verified Week 1 results:
+| Artifact | Purpose |
+|---|---|
+| lstm_purchase_timing.pt | Trained model weights |
+| lstm_preprocessor.joblib | Fitted sequence preprocessor |
+| lstm_metadata.json | Architecture, metrics and experiment metadata |
+| lstm_experiments.csv | Structured experiment records |
+| lstm_training_history.csv | Epoch-level training measurements |
+| lstm_learning_curves.png | Training and validation visualization |
 
-- 189 tests passed, zero failures.
-- 94% reported statement coverage across measured modules.
+The LSTM pipeline uses temporary staging, destination validation, exclusive publication, rollback on failure and historical artifact protection.
+
+All 335 official validation predictions were reproduced after restoring the saved model and preprocessor.
+
+Existing official artifacts must not be overwritten during testing.
+
+## Automated Testing
+
+The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence and artifact integrity.
+
+```powershell
+python -m ruff check .
+python -m pip check
+python -m compileall -q src tests
+python -m pytest tests --collect-only -q
+python -m pytest tests -v --cov=src --cov-report=term-missing --cov-fail-under=70
+```
+
+Some integration tests require the original dataset, generated features, split manifest or previously trained artifacts. A fresh clone must prepare the required inputs before executing the complete regression suite.
+
+### Verified Testing Milestones
+
+| Milestone | Tests Passed | Reported Coverage |
+|---|---:|---:|
+| Week 1 | 189 | 94% |
+| Week 2 | 716 | 94% |
+| Day 11 | 1,297 | 93.72% |
+| Day 12 | 1,983 | 93.40% |
+
+Latest verification:
+
+- 1,983 tests passed.
+- Zero test failures.
+- 93.40% measured statement coverage.
 - Zero Ruff linting errors.
-- One known non-blocking date parsing warning from an invalid-date test.
+- No broken dependencies.
+- Successful Python compilation.
+- All six official LSTM artifact hashes preserved.
+- Seventeen non-blocking test warnings.
 
-## Run the Notebooks
+The measured coverage exceeds the PRD requirement of 70%. Coverage applies to modules included in the coverage report and does not represent verification of future, unimplemented components.
 
-After generating the datasets, execute:
+## Jupyter Notebooks
+
+The project includes:
+
+- `01_eda.ipynb` — Exploratory data analysis.
+- `02_feature_engineering.ipynb` — Customer feature and target analysis.
+- `03_model_experiments.ipynb` — Classical model evaluation and comparison.
+
+After generating the required datasets and model artifacts, notebooks can be executed using Jupyter.
 
 ```powershell
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/01_eda.ipynb
+
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/02_feature_engineering.ipynb
+
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/03_model_experiments.ipynb
 ```
 
-Both notebooks were verified with all 26 code cells executed and zero errors.
+All three notebooks were previously executed successfully. Their import-related linting issues have been corrected, but notebook execution after the latest linting corrections remains to be verified.
 
 ## Project Structure
 
 ```text
 customer-behavior-prediction/
-├── config/                 # Project configuration
-├── data/                   # Raw, interim and processed datasets
-├── notebooks/              # EDA and feature engineering
-├── src/
-│   ├── data/               # Loading, cleaning and validation
-│   ├── features/           # Historical features and targets
-│   └── utils/              # Configuration and logging
-├── tests/                  # Automated tests
-├── requirements.txt        # Pinned dependencies
-├── .gitignore
-└── README.md
+|-- config/
+|   `-- config.yaml
+|-- data/
+|   |-- raw/
+|   |-- interim/
+|   `-- processed/
+|-- notebooks/
+|   |-- 01_eda.ipynb
+|   |-- 02_feature_engineering.ipynb
+|   `-- 03_model_experiments.ipynb
+|-- src/
+|   |-- data/
+|   |-- features/
+|   |-- models/
+|   |-- segmentation/
+|   `-- utils/
+|-- models_artifacts/
+|-- tests/
+|-- requirements.txt
+|-- .gitignore
+`-- README.md
 ```
 
-## Challenges and Limitations
+API, dashboard, explainability and deployment components will be completed in their respective implementation milestones.
 
-- Missing values, duplicate transactions and returns required careful cleaning.
-- Product category rules were refined to improve historical revenue classification coverage from 51.64% to 78.35%; classification accuracy has not been independently measured.
-- Discount sensitivity is estimated from historical price variation, not confirmed promotional discounts.
-- Historical features use a strict prediction cutoff to prevent future transaction leakage. Training-only preprocessing will be implemented in Week 2.
+## Challenges and Engineering Solutions
 
-## Upcoming Work
+| Challenge | Solution |
+|---|---|
+| Missing customer identifiers | Separate customer-level and product-level processing |
+| Returns and invalid transactions | Explicit transaction classification and validation |
+| Temporal data leakage | Strict historical cutoff and future target isolation |
+| Inconsistent product descriptions | Historical product description recovery |
+| High-dimensional customer features | Controlled encoding and fitted preprocessing |
+| Class imbalance | Stratified splitting and model-specific handling |
+| Variable purchase sequence lengths | Padding and packed LSTM sequences |
+| Neural network overfitting | Dropout, early stopping and best-weight restoration |
+| Experiment reproducibility | Fixed random seeds and deterministic execution |
+| Accidental artifact modification | SHA-256 verification and protected publication |
+| Partial artifact publication | Temporary staging and rollback |
+| Regression failures | Automated unit and integration testing |
 
-Classical machine learning, customer segmentation, deep learning, explainability, REST API, dashboard and Docker deployment.
+## Current Limitations
+
+- The dataset represents historical transactions from 2009 to 2011 and may not reflect current purchasing behavior.
+- Evaluation uses a single historical prediction cutoff and customer-level partitions; future temporal generalization has not been independently established.
+- Discount sensitivity is estimated from historical price variation rather than verified promotional discounts.
+- Product category assignments use heuristic rules and have not been independently validated.
+- The CLV target represents 90-day net spending rather than unrestricted lifetime value.
+- Churn and CLV model selection remains provisional until independent test evaluation.
+- LSTM timing predictions are conditional on purchasing within the prediction horizon.
+- The LSTM's approximately 20-day MAE and modest R² limit its suitability for exact purchase-date forecasting.
+- The LSTM pipeline has 77% statement coverage, below the internal module target of 80%.
+- Some integration tests depend on locally generated datasets and trained artifacts.
+- Notebook execution after the latest linting corrections remains unverified.
+- Matplotlib deprecation, CPU core detection and invalid-date test warnings remain non-blocking.
+- Autoencoder anomaly detection, explainability, API serving, dashboard functionality and container deployment remain under development.
+
+## Development Roadmap
+
+| Milestone | Status |
+|---|---|
+| Data acquisition and validation | Completed |
+| Data cleaning and EDA | Completed |
+| Customer feature engineering | Completed |
+| Classical churn prediction | Completed |
+| CLV regression | Completed |
+| Customer segmentation | Completed |
+| ANN churn prediction | Completed |
+| LSTM purchase timing | Implemented and tested |
+| Autoencoder anomaly detection | Pending |
+| SHAP explainability | Pending |
+| LIME and partial dependence plots | Pending |
+| Product recommendation and preference outputs | Pending |
+| FastAPI and PostgreSQL integration | Pending |
+| Streamlit dashboard | Pending |
+| Docker Compose deployment | Pending |
+| Final documentation and demonstration | Pending |
 
 ## Dataset Attribution
 
-Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licensed under CC BY 4.0.
+Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository.
+
+https://doi.org/10.24432/C5CG6D
+
+Dataset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
