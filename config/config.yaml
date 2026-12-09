@@ -393,6 +393,23 @@ modeling:
     clv_regression: clv_regression.joblib
     regression_experiment_log: regression_experiments.csv
 
+  evaluation:
+    directory: evaluation
+    figure_directory: figures
+    figure_dpi: 200
+
+    output:
+      classification_comparison: classification_comparison.csv
+      regression_comparison: regression_comparison.csv
+      selection_metadata: classical_model_selection.json
+
+    figures:
+      roc_comparison: 01_roc_comparison.png
+      confusion_matrices: 02_confusion_matrices.png
+      classification_comparison: 03_classification_comparison.png
+      regression_comparison: 04_regression_comparison.png
+      actual_vs_predicted: 05_clv_actual_vs_predicted.png
+      residual_analysis: 06_clv_residual_analysis.png
 # ============================================================
 # Customer Segmentation Configuration
 # ============================================================
