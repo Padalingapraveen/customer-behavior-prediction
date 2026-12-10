@@ -1,16 +1,17 @@
 # Customer Behavior Prediction Platform
 
-A machine learning and deep learning platform designed to analyze historical retail transactions, predict customer churn, estimate customer lifetime value, forecast next-purchase timing and support data-driven customer retention strategies.
+A machine learning and deep learning platform designed to analyze historical retail transactions, predict customer churn, estimate customer lifetime value, forecast next-purchase timing, identify unusual customer behavior and support data-driven customer retention strategies.
 
 ## Project Status
 
-**Current milestone: Week 3 — Day 12**
+**Current milestone: Week 3 — Day 13 (implementation and regression verified)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
 - Day 11: Artificial Neural Network for churn prediction — Completed.
 - Day 12: LSTM-based purchase timing prediction — Implemented and tested.
-- Remaining: Autoencoder anomaly detection, explainable AI, REST API, dashboard and Docker deployment.
+- Day 13: Autoencoder anomaly detection and configuration performance optimization — Implemented and tested.
+- Remaining: Explainable AI, product recommendation and preference outputs, REST API, dashboard and Docker deployment.
 
 ## Key Features
 
@@ -98,6 +99,14 @@ The implementation includes:
 - Statistical baseline comparison.
 - Model and preprocessing persistence.
 - Prediction reproduction and artifact integrity verification.
+
+#### Autoencoder Anomaly Detection
+
+A PyTorch reconstruction model with architecture 8 → 6 → 3 → 6 → 8 and 155 trainable parameters. It uses eight historical behavioral features: monetary total, monetary average, purchase frequency, average basket size, return rate, purchase frequency trend, purchase gap variance and discount sensitivity.
+
+Six nonnegative features receive log1p transformation, followed by standard scaling fitted exclusively on training customers. The model uses ReLU hidden activations, linear output, Adam optimization and mean squared reconstruction error. Early stopping monitors validation loss and restores the best checkpoint.
+
+The anomaly threshold is the 95th percentile of validation reconstruction errors. Customers exceeding it are ranked for manual review, with feature-level reconstruction error contributions.
 
 ## Model Performance
 
@@ -190,6 +199,28 @@ Five-fold cross-validation:
 | OOF MAE improvement over median baseline | 5.01% |
 
 All five folds outperformed both statistical baselines.
+
+### Autoencoder Anomaly Detection
+
+| Metric | Official result |
+|---|---:|
+| Training customers | 3,656 |
+| Validation customers | 784 |
+| Reserved test customers | 784 |
+| Input features | 8 |
+| Trainable parameters | 155 |
+| Completed epochs | 100 |
+| Best epoch | 99 |
+| Early stopping triggered | No |
+| First epoch validation loss | 1.001383 |
+| Best validation loss | 0.148819 |
+| Validation loss reduction | 85.14% |
+| Training duration | 123.61 seconds |
+| Anomaly threshold | 0.48840578 |
+| Flagged validation customers | 40 (5.10%) |
+| Remaining validation customers | 744 |
+
+The flagged proportion follows from percentile calibration and is not detection accuracy. No ground-truth anomaly labels are available. The validation partition is used for checkpoint selection and threshold calibration; independent anomaly generalization has not been established.
 
 All reported supervised model results remain provisional. Independent test-set evaluation has not yet been performed.
 
@@ -298,6 +329,40 @@ All 335 official validation predictions were reproduced after restoring the save
 
 Existing official artifacts must not be overwritten during testing.
 
+## Autoencoder Model Artifacts
+
+After preparing the historical features and existing customer split manifest, execute the official pipeline once:
+
+```powershell
+python -m src.models.autoencoder_pipeline
+```
+
+The pipeline publishes eight artifacts under `models_artifacts/autoencoder/`:
+
+| Artifact | Purpose |
+|---|---|
+| autoencoder_anomaly.pt | Best-checkpoint model weights |
+| autoencoder_preprocessor.joblib | Fitted behavioral feature preprocessor |
+| autoencoder_metadata.json | Model, training and threshold metadata |
+| autoencoder_experiments.csv | Structured experiment record |
+| autoencoder_training_history.csv | Epoch-level measurements |
+| autoencoder_learning_curves.png | Training and validation loss visualization |
+| validation_anomaly_scores.csv | Ranked validation customer scores and feature contributions |
+| reconstruction_error_distribution.png | Error distribution and anomaly threshold |
+
+The pipeline stages artifacts, verifies restored predictions and preprocessing, publishes without overwriting existing outputs and protects historical files with SHA-256 checks. Hard-link publication requires filesystem support and is not crash-atomic. Load Joblib artifacts only from trusted sources.
+
+## Configuration Performance Optimization
+
+Profiling identified repeated YAML parsing as the primary training bottleneck. The shared configuration loader now uses an eight-entry content-based LRU cache and returns independent deep copies. File contents are still read on each request to detect changes.
+
+| Two-epoch benchmark metric | Before | After |
+|---|---:|---:|
+| Average epoch time (baseline first epoch versus optimized two-epoch mean) | 14.2154 s | 0.3786 s |
+| YAML parses per epoch after warm-up | 292 | 0 |
+
+The measured speedup was 37.55×, with 97.34% lower epoch time and equivalent training and validation losses for the two benchmark epochs. This benchmark is not a guarantee of identical speedup across other modules or full training runs.
+
 ## Automated Testing
 
 The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence and artifact integrity.
@@ -320,17 +385,19 @@ Some integration tests require the original dataset, generated features, split m
 | Week 2 | 716 | 94% |
 | Day 11 | 1,297 | 93.72% |
 | Day 12 | 1,983 | 93.40% |
+| Day 13 | 2,576 | 93.57% |
 
 Latest verification:
 
-- 1,983 tests passed.
+- 2,576 tests passed in 727.43 seconds.
 - Zero test failures.
-- 93.40% measured statement coverage.
+- 93.57% measured statement coverage (6,748 of 7,212 statements; pytest rounded to 94%).
 - Zero Ruff linting errors.
 - No broken dependencies.
 - Successful Python compilation.
-- All six official LSTM artifact hashes preserved.
-- Seventeen non-blocking test warnings.
+- All monitored processed datasets and model artifact hashes preserved.
+- Configuration loader statement coverage: 100%.
+- Eighteen non-blocking test warnings.
 
 The measured coverage exceeds the PRD requirement of 70%. Coverage applies to modules included in the coverage report and does not represent verification of future, unimplemented components.
 
@@ -398,6 +465,8 @@ API, dashboard, explainability and deployment components will be completed in th
 | Experiment reproducibility | Fixed random seeds and deterministic execution |
 | Accidental artifact modification | SHA-256 verification and protected publication |
 | Partial artifact publication | Temporary staging and rollback |
+| Repeated YAML parsing | Profile-guided content-based caching with mutation isolation |
+| Unusual customer behavior | Autoencoder reconstruction error and validation percentile threshold |
 | Regression failures | Automated unit and integration testing |
 
 ## Current Limitations
@@ -414,7 +483,10 @@ API, dashboard, explainability and deployment components will be completed in th
 - Some integration tests depend on locally generated datasets and trained artifacts.
 - Notebook execution after the latest linting corrections remains unverified.
 - Matplotlib deprecation, CPU core detection and invalid-date test warnings remain non-blocking.
-- Autoencoder anomaly detection, explainability, API serving, dashboard functionality and container deployment remain under development.
+- Autoencoder anomaly candidates require manual review; reconstruction error is not proof of fraud or causal attribution.
+- Autoencoder threshold calibration and checkpoint selection share the validation partition.
+- Configuration caching still incurs file reading and deep-copy overhead.
+- Explainability, recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
 
 ## Development Roadmap
 
@@ -428,7 +500,7 @@ API, dashboard, explainability and deployment components will be completed in th
 | Customer segmentation | Completed |
 | ANN churn prediction | Completed |
 | LSTM purchase timing | Implemented and tested |
-| Autoencoder anomaly detection | Pending |
+| Autoencoder anomaly detection | Implemented and tested |
 | SHAP explainability | Pending |
 | LIME and partial dependence plots | Pending |
 | Product recommendation and preference outputs | Pending |
