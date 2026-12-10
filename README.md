@@ -4,14 +4,15 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 3 — Day 13 (implementation and regression verified)**
+**Current milestone: Week 3 — Day 14 (implementation and regression verified)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
 - Day 11: Artificial Neural Network for churn prediction — Completed.
 - Day 12: LSTM-based purchase timing prediction — Implemented and tested.
 - Day 13: Autoencoder anomaly detection and configuration performance optimization — Implemented and tested.
-- Remaining: Explainable AI, product recommendation and preference outputs, REST API, dashboard and Docker deployment.
+- Day 14: SHAP global and local explainability — Implemented and tested.
+- Remaining: LIME, partial dependence plots, product recommendation and preference outputs, REST API, dashboard and Docker deployment.
 
 ## Key Features
 
@@ -107,6 +108,16 @@ A PyTorch reconstruction model with architecture 8 → 6 → 3 → 6 → 8 and 1
 Six nonnegative features receive log1p transformation, followed by standard scaling fitted exclusively on training customers. The model uses ReLU hidden activations, linear output, Adam optimization and mean squared reconstruction error. Early stopping monitors validation loss and restores the best checkpoint.
 
 The anomaly threshold is the 95th percentile of validation reconstruction errors. Customers exceeding it are ranked for manual review, with feature-level reconstruction error contributions.
+
+### SHAP Explainability
+
+- TreeExplainer for the provisional LightGBM churn classifier.
+- Global mean absolute SHAP importance and summary plots.
+- Local feature contributions for every validation customer.
+- Representative low-risk, high-risk and borderline customer selection.
+- Interactive HTML force plots for the three representative customers.
+- Raw log-odds additivity and reconstructed probability verification.
+- Model identity, metadata, serialization and protected artifact verification.
 
 ## Model Performance
 
@@ -222,6 +233,48 @@ All five folds outperformed both statistical baselines.
 
 The flagged proportion follows from percentile calibration and is not detection accuracy. No ground-truth anomaly labels are available. The validation partition is used for checkpoint selection and threshold calibration; independent anomaly generalization has not been established.
 
+### SHAP Explainability
+
+| Metric | Verified result |
+|---|---:|
+| Model | LightGBM |
+| Experiment ID | `eba34d01aebc441f937ec833131f505d` |
+| Evaluation partition | Validation |
+| Customers | 784 |
+| Transformed features | 60 |
+| Local contribution records | 47,040 |
+| Positive contributions | 7,619 |
+| Negative contributions | 8,061 |
+| Zero contributions | 31,360 |
+| Maximum raw-score reconstruction error | 3.9968e-15 |
+| Maximum probability reconstruction error | 4.9960e-16 |
+| Official artifacts | 9 |
+| Official artifact bytes | 8,624,458 |
+
+Global feature importance:
+
+| Feature | Mean absolute SHAP (log-odds) | Importance share |
+|---|---:|---:|
+| Engagement score | 0.497782 | 38.4729% |
+| Recency days | 0.348954 | 26.9702% |
+| Purchase gap variance | 0.065238 | 5.0422% |
+| Gifts and stationery affinity | 0.063704 | 4.9236% |
+| Historical CLV | 0.051640 | 3.9912% |
+
+Engagement and recency account for approximately 65.44% of total mean absolute SHAP importance. These are model attribution measures, not causal effects or percentage-point changes in churn probability.
+
+Representative customers:
+
+| Risk type | Customer ID | Predicted churn probability | Predicted class |
+|---|---:|---:|---:|
+| Low risk | 13408 | 11.1405% | 0 |
+| High risk | 14637 | 90.0478% | 1 |
+| Borderline | 16305 | 49.7566% | 0 |
+
+The low-risk and high-risk examples are selected by minimum and maximum predicted probability. The borderline example is the remaining customer closest to the 0.50 classification threshold. Ties are resolved deterministically by customer ID. These examples are retained for the subsequent LIME comparison.
+
+SHAP contributions are computed in raw log-odds space. Applying the sigmoid to the base value plus the sum of contributions reconstructs the model probability. The transformed baseline is approximately 58.26%; it is not the mean validation probability.
+
 All reported supervised model results remain provisional. Independent test-set evaluation has not yet been performed.
 
 ## Technology Stack
@@ -233,6 +286,7 @@ All reported supervised model results remain provisional. Independent test-set e
 | Visualization | Matplotlib, Seaborn, Plotly |
 | Machine learning | Scikit-learn, XGBoost, LightGBM |
 | Deep learning | PyTorch |
+| Explainability | SHAP 0.46.0 |
 | Model persistence | Joblib, PyTorch state dictionaries |
 | Experiment tracking | Structured CSV logs and JSON metadata |
 | Configuration | YAML |
@@ -241,7 +295,7 @@ All reported supervised model results remain provisional. Independent test-set e
 | Code quality | Ruff |
 | Version control | Git and GitHub |
 
-Planned technologies include SHAP, LIME, FastAPI, PostgreSQL, Streamlit and Docker Compose.
+Planned technologies include LIME, FastAPI, PostgreSQL, Streamlit and Docker Compose.
 
 ## Installation
 
@@ -352,6 +406,34 @@ The pipeline publishes eight artifacts under `models_artifacts/autoencoder/`:
 
 The pipeline stages artifacts, verifies restored predictions and preprocessing, publishes without overwriting existing outputs and protects historical files with SHA-256 checks. Hard-link publication requires filesystem support and is not crash-atomic. Load Joblib artifacts only from trusted sources.
 
+## SHAP Explainability Artifacts
+
+After generating the required historical features, split manifest, trained LightGBM artifact and provisional churn model selection metadata, execute the official pipeline once:
+
+```powershell
+python -m src.explainability.shap_pipeline
+```
+
+The pipeline publishes nine artifacts under `models_artifacts/explainability/shap/`:
+
+| Artifact | Purpose |
+|---|---|
+| shap_metadata.json | Model identity, dataset identity, settings and explanation statistics |
+| shap_global_importance.csv | Ranked importance and contribution statistics for all 60 features |
+| shap_summary.png | Global SHAP contribution distribution |
+| shap_importance.png | Global mean absolute SHAP importance |
+| shap_customer_values.csv | All 47,040 local feature contributions |
+| shap_representative_customers.csv | Three representative customers and reconstructed probabilities |
+| shap_low_risk_force.html | Interactive low-risk explanation |
+| shap_high_risk_force.html | Interactive high-risk explanation |
+| shap_borderline_force.html | Interactive borderline explanation |
+
+The pipeline uses the existing fitted preprocessing and model without retraining. It operates on the validation partition only and does not evaluate the reserved test partition. It verifies CSV and JSON restoration, numerical reconstruction, model SHA-256 identity, exclusive publication, rollback and staging cleanup.
+
+All nine official artifacts were independently restored and verified. Existing official outputs are protected against overwrite. Hard-link publication requires filesystem support and is not crash-atomic.
+
+Open the PNG files in an image viewer and the HTML force plots in a browser. The force plots have been visually inspected; interactive hover behavior remains unverified.
+
 ## Configuration Performance Optimization
 
 Profiling identified repeated YAML parsing as the primary training bottleneck. The shared configuration loader now uses an eight-entry content-based LRU cache and returns independent deep copies. File contents are still read on each request to detect changes.
@@ -365,7 +447,7 @@ The measured speedup was 37.55×, with 97.34% lower epoch time and equivalent tr
 
 ## Automated Testing
 
-The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence and artifact integrity.
+The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence, SHAP explainability and artifact integrity.
 
 ```powershell
 python -m ruff check .
@@ -386,18 +468,19 @@ Some integration tests require the original dataset, generated features, split m
 | Day 11 | 1,297 | 93.72% |
 | Day 12 | 1,983 | 93.40% |
 | Day 13 | 2,576 | 93.57% |
+| Day 14 | 2,869 | 93.48% |
 
 Latest verification:
 
-- 2,576 tests passed in 727.43 seconds.
-- Zero test failures.
-- 93.57% measured statement coverage (6,748 of 7,212 statements; pytest rounded to 94%).
-- Zero Ruff linting errors.
-- No broken dependencies.
-- Successful Python compilation.
-- All monitored processed datasets and model artifact hashes preserved.
+- 2,869 tests passed in 334.99 seconds.
+- Zero test failures; exit code 0.
+- 93.48% measured statement coverage (7,647 of 8,180 statements).
+- SHAP module coverage ranges from 85% to 99%.
+- SHAP pipeline coverage: 89%, including real-data integration testing.
+- All 63 protected historical and official artifact files preserved, with zero hash or inventory changes.
 - Configuration loader statement coverage: 100%.
-- Eighteen non-blocking test warnings.
+- 928 non-blocking warnings, including 909 SHAP/NumPy deprecation warnings.
+- Ruff and compilation checks passed for the SHAP implementation.
 
 The measured coverage exceeds the PRD requirement of 70%. Coverage applies to modules included in the coverage report and does not represent verification of future, unimplemented components.
 
@@ -440,6 +523,7 @@ customer-behavior-prediction/
 |   |-- features/
 |   |-- models/
 |   |-- segmentation/
+|   |-- explainability/
 |   `-- utils/
 |-- models_artifacts/
 |-- tests/
@@ -448,7 +532,7 @@ customer-behavior-prediction/
 `-- README.md
 ```
 
-API, dashboard, explainability and deployment components will be completed in their respective implementation milestones.
+API, dashboard, remaining explainability and deployment components will be completed in their respective implementation milestones.
 
 ## Challenges and Engineering Solutions
 
@@ -467,6 +551,8 @@ API, dashboard, explainability and deployment components will be completed in th
 | Partial artifact publication | Temporary staging and rollback |
 | Repeated YAML parsing | Profile-guided content-based caching with mutation isolation |
 | Unusual customer behavior | Autoencoder reconstruction error and validation percentile threshold |
+| SHAP output format differences | Normalize binary-class contributions and verify raw-score additivity |
+| Cross-platform CSV integer types | Explicit int64 normalization and strict round-trip verification |
 | Regression failures | Automated unit and integration testing |
 
 ## Current Limitations
@@ -486,7 +572,14 @@ API, dashboard, explainability and deployment components will be completed in th
 - Autoencoder anomaly candidates require manual review; reconstruction error is not proof of fraud or causal attribution.
 - Autoencoder threshold calibration and checkpoint selection share the validation partition.
 - Configuration caching still incurs file reading and deep-copy overhead.
-- Explainability, recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
+- SHAP explains the fitted model rather than establishing causal relationships.
+- Engagement score incorporates RFM information, so its attribution overlaps with individual behavioral predictors.
+- Zero country-feature attribution in the evaluated explanations does not establish fairness.
+- SHAP uses the validation partition and the provisional model; independent test explanations have not been evaluated.
+- Force plot probability labels are rounded; the borderline customer is below the threshold despite displaying 0.50.
+- Interactive force plot hover behavior remains unverified.
+- SHAP/NumPy deprecation and LightGBM output-format warnings remain non-blocking.
+- LIME, partial dependence plots, recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
 
 ## Development Roadmap
 
@@ -501,7 +594,7 @@ API, dashboard, explainability and deployment components will be completed in th
 | ANN churn prediction | Completed |
 | LSTM purchase timing | Implemented and tested |
 | Autoencoder anomaly detection | Implemented and tested |
-| SHAP explainability | Pending |
+| SHAP explainability | Implemented and tested |
 | LIME and partial dependence plots | Pending |
 | Product recommendation and preference outputs | Pending |
 | FastAPI and PostgreSQL integration | Pending |

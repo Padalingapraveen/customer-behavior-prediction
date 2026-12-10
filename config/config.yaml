@@ -578,3 +578,25 @@ segmentation:
     comparison: segmentation_comparison.csv
     assignments: customer_segments.csv
     profiles: segment_profiles.csv
+
+# Explainability Configuration
+explainability:
+  shap:
+    evaluation_partition: validation
+    positive_class: 1
+    model_output: raw
+    feature_perturbation: tree_path_dependent
+    additivity_atol: 0.000001
+    additivity_rtol: 0.000001
+    max_display: 20
+    output:
+      directory: explainability/shap
+      metadata: shap_metadata.json
+      global_importance: shap_global_importance.csv
+      summary_plot: shap_summary.png
+      importance_plot: shap_importance.png
+      customer_values: shap_customer_values.csv
+      representative_customers: shap_representative_customers.csv
+      low_risk_force_plot: shap_low_risk_force.html
+      high_risk_force_plot: shap_high_risk_force.html
+      borderline_force_plot: shap_borderline_force.html
