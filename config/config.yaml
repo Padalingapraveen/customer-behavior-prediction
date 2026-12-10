@@ -480,6 +480,57 @@ modeling:
       training_history: lstm_training_history.csv
       learning_curves: lstm_learning_curves.png
 
+  autoencoder:
+    features:
+      - monetary_total
+      - monetary_average
+      - frequency
+      - average_basket_size
+      - return_rate
+      - purchase_frequency_trend
+      - purchase_gap_variance
+      - discount_sensitivity
+    log_transform:
+      - monetary_total
+      - monetary_average
+      - frequency
+      - average_basket_size
+      - return_rate
+      - purchase_gap_variance
+    scaling: standard
+    hidden_dim: 6
+    latent_dim: 3
+    activation: relu
+    output_activation: linear
+    device: cpu
+    num_threads: 4
+    deterministic: true
+    batch_size: 64
+    max_epochs: 100
+    optimizer: adam
+    learning_rate: 0.001
+    weight_decay: 0.0
+    loss: mse
+    early_stopping:
+      monitor: validation_loss
+      mode: min
+      patience: 10
+      min_delta: 0.0001
+    threshold:
+      method: percentile
+      percentile: 95.0
+      calibration_partition: validation
+    output:
+      directory: autoencoder
+      model: autoencoder_anomaly.pt
+      preprocessor: autoencoder_preprocessor.joblib
+      metadata: autoencoder_metadata.json
+      experiment_log: autoencoder_experiments.csv
+      training_history: autoencoder_training_history.csv
+      learning_curves: autoencoder_learning_curves.png
+      anomaly_scores: validation_anomaly_scores.csv
+      error_distribution: reconstruction_error_distribution.png
+
 # ============================================================
 # Customer Segmentation Configuration
 # ============================================================
