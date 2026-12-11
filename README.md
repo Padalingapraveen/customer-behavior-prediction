@@ -4,7 +4,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 3 — Day 14 (implementation and regression verified)**
+**Current milestone: Week 3 — Day 15 (implementation and regression verified)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -12,7 +12,8 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 12: LSTM-based purchase timing prediction — Implemented and tested.
 - Day 13: Autoencoder anomaly detection and configuration performance optimization — Implemented and tested.
 - Day 14: SHAP global and local explainability — Implemented and tested.
-- Remaining: LIME, partial dependence plots, product recommendation and preference outputs, REST API, dashboard and Docker deployment.
+- Day 15: LIME, SHAP–LIME comparison, partial dependence and business explanations — Implemented and tested.
+- Remaining: Product recommendation and preference outputs, independent test evaluation, REST API, dashboard and Docker deployment.
 
 ## Key Features
 
@@ -118,6 +119,15 @@ The anomaly threshold is the 95th percentile of validation reconstruction errors
 - Interactive HTML force plots for the three representative customers.
 - Raw log-odds additivity and reconstructed probability verification.
 - Model identity, metadata, serialization and protected artifact verification.
+
+### LIME, Partial Dependence and Business Explanations
+
+- Training-only LIME reference data with reversible compact country encoding (21 compact features, 60 model features).
+- Local explanations for the same three representative customers used by SHAP; 5,000 perturbations and 10 contributions per customer.
+- SHAP–LIME comparison using feature overlap, direction agreement and rank correlation.
+- Brute-force partial dependence on the validation partition for engagement, recency and purchase gap variance.
+- Deterministic plain-language summaries using the three strongest nonzero SHAP factors and complementary LIME evidence.
+- Strict CSV/JSON validation, model fingerprint checks, exclusive artifact publication and rollback.
 
 ## Model Performance
 
@@ -271,9 +281,33 @@ Representative customers:
 | High risk | 14637 | 90.0478% | 1 |
 | Borderline | 16305 | 49.7566% | 0 |
 
-The low-risk and high-risk examples are selected by minimum and maximum predicted probability. The borderline example is the remaining customer closest to the 0.50 classification threshold. Ties are resolved deterministically by customer ID. These examples are retained for the subsequent LIME comparison.
+The low-risk and high-risk examples are selected by minimum and maximum predicted probability. The borderline example is the remaining customer closest to the 0.50 classification threshold. Ties are resolved deterministically by customer ID. These same examples are used for the LIME comparison.
 
 SHAP contributions are computed in raw log-odds space. Applying the sigmoid to the base value plus the sum of contributions reconstructs the model probability. The transformed baseline is approximately 58.26%; it is not the mean validation probability.
+
+### LIME and SHAP–LIME Comparison
+
+| Risk type | Customer ID | LIME fidelity R² | Absolute approximation error | Top-10 overlap | Direction agreement |
+|---|---:|---:|---:|---:|---:|
+| Low risk | 13408 | 0.5964 | 0.1205 | 90% | 100% |
+| High risk | 14637 | 0.4373 | 0.0271 | 70% | 100% |
+| Borderline | 16305 | 0.2486 | 0.0597 | 80% | 87.5% |
+
+The reference contains 3,656 training customers; explanations use three representatives from 784 validation customers. Mean feature overlap is 80%, mean direction agreement is 95.83% (23 of 24 shared contributions), and mean rank correlation is 0.8095. Dominant features agree for two of three customers. Mean local fidelity R² is 0.4275. LIME and the classifier agree on two of three classifications. The borderline customer's model probability is 0.497566 (class 0), while its LIME approximation is 0.557257 (class 1); this disagreement is retained rather than changing the model decision. SHAP log-odds contributions and LIME local probability weights are not directly comparable in magnitude. These three examples do not establish population-wide agreement.
+
+### Partial Dependence
+
+| Feature | Grid points | First mean probability | Last mean probability | Probability range |
+|---|---:|---:|---:|---:|
+| Engagement score | 50 | 0.7224 | 0.3678 | 0.3546 |
+| Recency days | 50 | 0.4724 | 0.7079 | 0.2369 |
+| Purchase gap variance | 50 | 0.5648 | 0.6075 | 0.0518 |
+
+The brute-force analysis averages predictions across 784 validation customers at each grid point, using the 5th–95th percentile feature range in transformed feature space. The baseline mean probability is 0.574382. All 150 grid values were checked against manual calculations with zero recorded verification error. The results describe fitted-model behavior, not causal effects; correlated and derived features can produce unrealistic combinations.
+
+### Business Explanations
+
+Three deterministic summaries preserve the classifier probability, class, threshold and 90-day horizon. Each includes up to three ranked SHAP factors, human-readable feature values and complementary LIME evidence, including the borderline disagreement. Arbitrary-customer dashboard explanations are not yet implemented.
 
 All reported supervised model results remain provisional. Independent test-set evaluation has not yet been performed.
 
@@ -286,7 +320,7 @@ All reported supervised model results remain provisional. Independent test-set e
 | Visualization | Matplotlib, Seaborn, Plotly |
 | Machine learning | Scikit-learn, XGBoost, LightGBM |
 | Deep learning | PyTorch |
-| Explainability | SHAP 0.46.0 |
+| Explainability | SHAP 0.46.0, LIME 0.2.0.1 |
 | Model persistence | Joblib, PyTorch state dictionaries |
 | Experiment tracking | Structured CSV logs and JSON metadata |
 | Configuration | YAML |
@@ -295,7 +329,7 @@ All reported supervised model results remain provisional. Independent test-set e
 | Code quality | Ruff |
 | Version control | Git and GitHub |
 
-Planned technologies include LIME, FastAPI, PostgreSQL, Streamlit and Docker Compose.
+Planned technologies include FastAPI, PostgreSQL, Streamlit and Docker Compose.
 
 ## Installation
 
@@ -434,6 +468,28 @@ All nine official artifacts were independently restored and verified. Existing o
 
 Open the PNG files in an image viewer and the HTML force plots in a browser. The force plots have been visually inspected; interactive hover behavior remains unverified.
 
+## Day 15 Explainability Artifacts
+
+After preparing the historical features, split manifest, fitted LightGBM artifact and provisional selection metadata, and completing the SHAP milestone, execute once:
+
+```powershell
+python -m src.explainability.explanation_pipeline
+```
+
+The seven official outputs are relative to `models_artifacts/explainability/`:
+
+| Artifact | Purpose |
+|---|---|
+| lime/lime_explanations.csv | 30 local contribution records |
+| lime/shap_lime_comparison.csv | 36 comparison records |
+| lime/lime_metadata.json | Model identity, settings and comparison statistics |
+| pdp/pdp_values.csv | 150 verified grid records |
+| pdp/partial_dependence.png | Three partial dependence plots |
+| pdp/pdp_metadata.json | Model identity, settings and verification statistics |
+| business/business_explanations.json | Three representative customer summaries |
+
+The pipeline uses existing fitted model artifacts and validation data without retraining or reserved-test evaluation. LIME uses training data for its reference distribution. It validates serialized outputs and the model SHA-256, stages files, publishes using exclusive hard links and rolls back published files on handled failures. Hard-link publication requires filesystem support and is not crash-atomic. Existing official outputs must not be overwritten. All seven outputs passed final artifact verification, including the borderline disagreement and overwrite rejection; all 70 protected files were unchanged during final verification and regression. The PDP image passed artifact validation; separate visual inspection has not been recorded.
+
 ## Configuration Performance Optimization
 
 Profiling identified repeated YAML parsing as the primary training bottleneck. The shared configuration loader now uses an eight-entry content-based LRU cache and returns independent deep copies. File contents are still read on each request to detect changes.
@@ -447,7 +503,7 @@ The measured speedup was 37.55×, with 97.34% lower epoch time and equivalent tr
 
 ## Automated Testing
 
-The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence, SHAP explainability and artifact integrity.
+The project includes unit tests and integration tests covering data processing, feature engineering, machine learning, deep learning, model persistence, SHAP and LIME explainability, partial dependence, business summaries and artifact integrity.
 
 ```powershell
 python -m ruff check .
@@ -469,18 +525,19 @@ Some integration tests require the original dataset, generated features, split m
 | Day 12 | 1,983 | 93.40% |
 | Day 13 | 2,576 | 93.57% |
 | Day 14 | 2,869 | 93.48% |
+| Day 15 | 3,698 | 93.94% |
 
 Latest verification:
 
-- 2,869 tests passed in 334.99 seconds.
-- Zero test failures; exit code 0.
-- 93.48% measured statement coverage (7,647 of 8,180 statements).
-- SHAP module coverage ranges from 85% to 99%.
-- SHAP pipeline coverage: 89%, including real-data integration testing.
-- All 63 protected historical and official artifact files preserved, with zero hash or inventory changes.
+- 3,698 tests passed in 1,454.52 seconds; zero failures and exit code 0.
+- 93.94% measured statement coverage (9,076 of 9,661 statements; pytest rounds to 94%).
+- Eight Day 15 modules: 96.49% combined statement coverage (1,429 of 1,481 statements).
+- Business explanations: 100%; explanation pipeline: 96.77%.
+- All 70 protected files preserved, with zero hash or inventory changes.
 - Configuration loader statement coverage: 100%.
-- 928 non-blocking warnings, including 909 SHAP/NumPy deprecation warnings.
-- Ruff and compilation checks passed for the SHAP implementation.
+- 933 non-blocking warnings, including 909 SHAP/NumPy deprecation warnings.
+- Ruff, compilation, dependency and Git diff checks passed before the final test correction; targeted static checks also passed after correction.
+- An outdated fixed artifact-count assertion was corrected to retain the minimum baseline and verify the captured inventory dynamically.
 
 The measured coverage exceeds the PRD requirement of 70%. Coverage applies to modules included in the coverage report and does not represent verification of future, unimplemented components.
 
@@ -532,7 +589,7 @@ customer-behavior-prediction/
 `-- README.md
 ```
 
-API, dashboard, remaining explainability and deployment components will be completed in their respective implementation milestones.
+API, dashboard, recommendation and deployment components will be completed in their respective implementation milestones.
 
 ## Challenges and Engineering Solutions
 
@@ -553,6 +610,9 @@ API, dashboard, remaining explainability and deployment components will be compl
 | Unusual customer behavior | Autoencoder reconstruction error and validation percentile threshold |
 | SHAP output format differences | Normalize binary-class contributions and verify raw-score additivity |
 | Cross-platform CSV integer types | Explicit int64 normalization and strict round-trip verification |
+| Invalid LIME country perturbations | Reversible compact categorical encoding |
+| Explanation disagreement | Preserve classifier decision and report local surrogate limitations |
+| Growing artifact inventory | Dynamic inventory and SHA-256 consistency checks |
 | Regression failures | Automated unit and integration testing |
 
 ## Current Limitations
@@ -579,7 +639,12 @@ API, dashboard, remaining explainability and deployment components will be compl
 - Force plot probability labels are rounded; the borderline customer is below the threshold despite displaying 0.50.
 - Interactive force plot hover behavior remains unverified.
 - SHAP/NumPy deprecation and LightGBM output-format warnings remain non-blocking.
-- LIME, partial dependence plots, recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
+- LIME fidelity varies across the three representatives; the borderline surrogate disagrees with the classifier. Perturbations may create unrealistic correlated feature combinations. The configured sample-around-instance option may have limited effect with discretization enabled.
+- PDP is calculated in transformed feature space; correlated and derived features limit interpretation. Neither PDP nor LIME establishes causality.
+- Business summaries are limited to three representatives; arbitrary-customer explanation serving remains pending.
+- The seasonal concentration index is displayed as a percentage in business summaries; it is a concentration measure, not a seasonal purchase share. Probability calibration has not been established.
+- Full clean-clone reproduction of all model training commands and platform-specific dependencies remains to be finalized.
+- Recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
 
 ## Development Roadmap
 
@@ -595,7 +660,8 @@ API, dashboard, remaining explainability and deployment components will be compl
 | LSTM purchase timing | Implemented and tested |
 | Autoencoder anomaly detection | Implemented and tested |
 | SHAP explainability | Implemented and tested |
-| LIME and partial dependence plots | Pending |
+| LIME and partial dependence plots | Implemented and tested |
+| SHAP–LIME comparison and business explanations | Implemented and tested |
 | Product recommendation and preference outputs | Pending |
 | FastAPI and PostgreSQL integration | Pending |
 | Streamlit dashboard | Pending |
@@ -609,3 +675,4 @@ Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository.
 https://doi.org/10.24432/C5CG6D
 
 Dataset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
+

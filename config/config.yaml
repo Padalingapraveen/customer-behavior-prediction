@@ -600,3 +600,37 @@ explainability:
       low_risk_force_plot: shap_low_risk_force.html
       high_risk_force_plot: shap_high_risk_force.html
       borderline_force_plot: shap_borderline_force.html
+  lime:
+    reference_partition: train
+    evaluation_partition: validation
+    positive_class: 1
+    num_samples: 5000
+    num_features: 10
+    discretize_continuous: true
+    discretizer: quartile
+    sample_around_instance: true
+    output:
+      directory: explainability/lime
+      explanations: lime_explanations.csv
+      comparison: shap_lime_comparison.csv
+      metadata: lime_metadata.json
+  pdp:
+    evaluation_partition: validation
+    positive_class: 1
+    method: brute
+    grid_resolution: 50
+    percentiles: [0.05, 0.95]
+    features:
+      - numeric__engagement_score
+      - numeric__recency_days
+      - numeric__purchase_gap_variance
+    output:
+      directory: explainability/pdp
+      values: pdp_values.csv
+      plot: partial_dependence.png
+      metadata: pdp_metadata.json
+  business:
+    max_factors: 3
+    output:
+      directory: explainability/business
+      explanations: business_explanations.json
