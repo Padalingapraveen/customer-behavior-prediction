@@ -180,3 +180,12 @@ $RECYCLE.BIN/
 /day16_*.txt
 /day16_*.csv
 /day16_*.json
+
+# Day 17 local verification reports
+/day17_*.txt
+/day17_*.csv
+/day17_*.json
+
+# Day 17 temporary benchmarking artifacts
+/day17_*.py
+/day17_*.prof

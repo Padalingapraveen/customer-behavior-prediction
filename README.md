@@ -4,7 +4,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 4 — Day 16 (backend implementation and technical verification completed)**
+**Current milestone: Week 4 — Day 17 (analytics dashboard implemented and tested; initial-load performance acceptance outstanding)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -14,7 +14,9 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 14: SHAP global and local explainability — Implemented and tested.
 - Day 15: LIME, SHAP–LIME comparison, partial dependence and business explanations — Implemented and tested.
 - Day 16: FastAPI REST endpoints, PostgreSQL integration, CSV batch prediction and local performance verification — Completed.
-- Remaining: Product recommendation and preference outputs, independent test evaluation, dashboard and complete Docker deployment.
+- Day 17: Historical PostgreSQL population, Streamlit segmentation dashboard, interactive filters, churn-risk leaderboard, revenue analytics and forecasting — Implemented and tested.
+- Day 18: Individual customer explanations, customer search, CSV batch upload and PDF/CSV downloads — Pending.
+- Remaining: Product recommendation and preference outputs, independent test evaluation, complete Docker deployment and final handover. The three-second full segmentation view requirement remains outstanding for deployment acceptance.
 
 ## Key Features
 
@@ -380,6 +382,131 @@ Remove-Item Env:RUN_POSTGRES_INTEGRATION
 
 The integration tests use isolated schemas and verify permanent-table counts and artifact integrity. Full clean-environment reproduction remains a later deployment milestone.
 
+## Day 17 — Streamlit Analytics Dashboard
+
+The dashboard reads persisted customer, segment, prediction and transaction data from PostgreSQL. Ordinary analytics views do not invoke the trained models directly. Historical data population and batch scoring reuse existing artifacts without retraining. The supporting `frontend/data_service.py` module separates database retrieval, validation, aggregation, filtering and forecasting from presentation in `frontend/dashboard.py`.
+
+### Historical database population
+
+| Table | Records |
+|---|---:|
+| Customers | 5,942 |
+| Transactions | 1,033,036 |
+| Segments | 5,224 |
+| Predictions | 5,224 |
+| Total | 1,049,426 |
+
+The import preserves anonymous transactions for revenue analytics; 718 customer identities have no prediction in the configured snapshot. All 5,224 persisted predictions were reconciled with the existing serving models. The snapshot date is September 1, 2011, with a 90-day horizon and a 0.50 churn threshold. The historical import and scoring operations are already complete in the verified local database; do not rerun the initial import against populated tables.
+
+### Dashboard functionality
+
+- **Customer Segmentation:** four segments, 41 scored countries, customer counts, predicted churn rates, average predicted CLV, interactive distribution and churn charts and a segment summary table. Segment, country and predicted value-tier filters combine with AND across filter groups and OR within each group. Empty UI selections mean unrestricted filtering.
+- **Churn Risk Leaderboard:** customers classified as churn risks, prioritized by predicted value tier and then by `max(predicted_clv, 0) × churn_probability`. Deterministic tie-breaking preserves stable rankings. The default display is 20 customers, with a maximum of 100 visible rows; the data service supports the full ranked population. The priority score is a heuristic, not a calibrated estimate of financial loss.
+- **Sales & Revenue Trends:** gross revenue, return value, net revenue, purchase order counts, interactive historical charts, monthly tables and a three-month recursive moving-average forecast. Revenue analytics include eligible anonymous purchases and returns and are independent of customer filters.
+
+Value tiers are assigned from the complete scored population using the configured 25th and 75th percentiles of predicted CLV; filtering does not recompute these boundaries. Predicted value tiers are distinct from behavioral segment names.
+
+| Snapshot metric | Result |
+|---|---:|
+| Scored customers | 5,224 |
+| Predicted churn customers | 3,344 |
+| Predicted non-churn customers | 1,880 |
+| Predicted churn rate | 64.01% |
+| Average predicted CLV | £482.51 |
+| High Value customers | 1,306 |
+| High Value customers at risk | 131 |
+| Lower CLV quantile | £89.35 |
+| Upper CLV quantile | £391.71 |
+
+These are model predictions, not observed churn outcomes or independently validated model performance.
+
+### Historical revenue and forecast
+
+| Metric | Result |
+|---|---:|
+| Gross revenue | £19,643,861.64 |
+| Return value | £716,462.57 |
+| Net revenue | £18,927,399.07 |
+| Purchase orders | 39,516 |
+| Purchased units | 11,188,061 |
+| Average gross purchase order value | £497.11 |
+| Return value rate | 3.65% |
+| Historical months | 25 |
+| Complete forecast training months | 23 |
+
+The forecasting service conservatively excludes both boundary months from the training history, using January 2010 through November 2011. The December 2011 partial actual remains visible separately. The forecast is recursive: each new estimate enters the next three-month moving average.
+
+| Forecast month | Predicted net revenue |
+|---|---:|
+| December 2011 | £1,166,721.83 |
+| January 2012 | £1,218,515.86 |
+| February 2012 | £1,270,787.41 |
+
+This is an illustrative historical forecast, not a current revenue forecast. It does not model seasonality or provide prediction intervals; independent forecast accuracy has not been established.
+
+### Local dashboard operation
+
+Activate the existing `.demo` environment in the repository root, configure the local database through `.env` as described in Day 16, and ensure the existing PostgreSQL container, populated tables and fitted artifacts are available. Do not commit credentials. The dashboard reads PostgreSQL directly; the FastAPI server is not required for ordinary Day 17 analytics views.
+
+```powershell
+docker ps --filter "name=customer_behavior_postgres"
+python -m streamlit run frontend/dashboard.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open `http://127.0.0.1:8501`. Dashboard settings, including the cache TTL (300 seconds), tier labels and quantiles, leaderboard default limit, forecast window and horizon, currency and segment colors, are defined in `config/config.yaml`. The application uses cached data and a cached database manager, with read-only analytics queries.
+
+### Performance optimization and acceptance
+
+Profiling identified library initialization and first-chart creation as significant costs. The segmentation charts were changed to Plotly Graph Objects, while Plotly Express imports were deferred to views that require them. The isolated five-trial-per-method benchmark showed a 32.15% reduction in median chart preparation time (1.668 s to 1.132 s).
+
+| Local benchmark metric | Baseline mean | Optimized mean |
+|---|---:|---:|
+| Initial AppTest | 8.484 s | 3.206 s |
+| Import plus initial AppTest | 10.433 s | 4.970 s |
+| Cached segmentation | 514.21 ms | 140.74 ms |
+| Combined filtering | 386.45 ms | 117.76 ms |
+| First leaderboard navigation | 354.87 ms | 526.33 ms |
+| Initial revenue navigation | 2.067 s | 1.693 s |
+| Cached revenue | 546.25 ms | 179.87 ms |
+
+The benchmark used three independent Python processes and 30 cached segmentation reruns per implementation. Initial AppTest execution improved by 62.21%; cached segmentation improved by 72.63%. All cached runs met the three-second reference, but none of the three optimized independent initial AppTest runs did (3.086–3.339 s). First leaderboard navigation became slower, consistent with deferred initialization, although its exact cause was not isolated.
+
+A local browser DevTools observation recorded LCP 5.32 s (heading element), CLS 0.00 and INP 40 ms. LCP is not a full-view completion measurement. **The PRD's under-three-second initial full segmentation view requirement is not yet demonstrated.** Retest full-view browser loading during Day 19 deployment acceptance. Local AppTest timings do not measure browser-side rendering or deployed concurrent-user performance.
+
+### Day 17 verification
+
+| Test category | Passed |
+|---|---:|
+| Dashboard data-service unit tests | 77 |
+| Streamlit interaction tests | 11 |
+| Live PostgreSQL dashboard integration tests | 2 |
+| Permanent dashboard suite | 90 |
+| Full project regression | 4,994 |
+
+Full regression completed in 733.67 seconds, with zero failures and 936 warnings. The warnings include third-party deprecations and previously documented test-environment warnings.
+
+| Coverage scope | Covered / statements | Statement coverage |
+|---|---:|---:|
+| Core source (`src`) | 9,375 / 9,991 | 93.83% |
+| API (`api`) | 1,044 / 1,048 | 99.62% |
+| Frontend (`frontend`) | 540 / 549 | 98.36% |
+| Combined | 10,959 / 11,588 | 94.57% |
+
+The core source coverage exceeds the PRD minimum of 70%. Ruff, compilation, dependency integrity and Git whitespace checks passed. The permanent database table counts remained unchanged after regression, with zero checked-out connections in the verification pool; count comparison alone does not verify every database field.
+
+All 79 substantive artifacts (11 datasets and 68 model-related files) matched the Day 16 historical manifests by normalized relative path, byte size and SHA-256 hash. The historical 83-file count includes four empty `.gitkeep` placeholders excluded from the current manifest. No substantive artifacts were missing, added or modified in that comparison. The 11 datasets also matched the immediate pre-regression snapshot.
+
+The three permanent dashboard test files are `tests/test_dashboard_data_service.py`, `tests/test_dashboard.py` and `tests/test_dashboard_integration.py`. Live dashboard integration tests read the populated local database. Run them with the existing opt-in flag:
+
+```powershell
+$env:RUN_POSTGRES_INTEGRATION = "1"
+python -m pytest tests/test_dashboard_data_service.py tests/test_dashboard.py tests/test_dashboard_integration.py --cov=frontend --cov-report=term-missing -q
+python -m pytest tests --cov=src --cov=api --cov=frontend --cov-report=term-missing -q
+Remove-Item Env:RUN_POSTGRES_INTEGRATION
+```
+
+Individual customer search, arbitrary-customer SHAP/LIME serving, dashboard CSV batch upload and PDF/CSV downloads remain Day 18 requirements. Full application containerization and final deployment acceptance remain pending.
+
 ## Technology Stack
 
 | Category | Technologies |
@@ -387,6 +514,7 @@ The integration tests use isolated schemas and verify permanent-table counts and
 | Programming | Python 3.10 |
 | Data processing | Pandas, NumPy, OpenPyXL |
 | Visualization | Matplotlib, Seaborn, Plotly |
+| Frontend | Streamlit 1.65.0 |
 | Machine learning | Scikit-learn, XGBoost, LightGBM |
 | Deep learning | PyTorch |
 | Explainability | SHAP 0.46.0, LIME 0.2.0.1 |
@@ -401,7 +529,7 @@ The integration tests use isolated schemas and verify permanent-table counts and
 | Code quality | Ruff |
 | Version control | Git and GitHub |
 
-FastAPI, Pydantic, SQLAlchemy, Psycopg and PostgreSQL 15 are implemented for backend serving. Docker Compose is used for the local database; full application containerization and Streamlit remain pending.
+FastAPI, Pydantic, SQLAlchemy, Psycopg and PostgreSQL 15 are implemented for backend serving. Docker Compose is used for the local database; Streamlit analytics is implemented and tested locally. Full application containerization remains pending.
 
 ## Installation
 
@@ -580,9 +708,9 @@ The project includes unit tests and integration tests covering data processing, 
 ```powershell
 python -m ruff check .
 python -m pip check
-python -m compileall -q src api tests
+python -m compileall -q src api frontend tests
 python -m pytest tests --collect-only -q
-python -m pytest tests -v --cov=src --cov=api --cov-report=term-missing --cov-fail-under=70
+python -m pytest tests -v --cov=src --cov=api --cov=frontend --cov-report=term-missing
 ```
 
 Some integration tests require the original dataset, generated features, split manifest or previously trained artifacts. A fresh clone must prepare the required inputs before executing the complete regression suite.
@@ -600,6 +728,8 @@ Some integration tests require the original dataset, generated features, split m
 | Day 15 | 3,698 | 93.94% (src) |
 | Day 16 full regression | 4,768 | 94.50% (src + api) |
 | Day 16 additional latency verification | 1 | Separate targeted run |
+| Day 17 dashboard suite | 90 | 98.36% (frontend) |
+| Day 17 full regression | 4,994 | 94.57% (src + api + frontend) |
 
 Historical Day 15 verification:
 
@@ -665,6 +795,9 @@ customer-behavior-prediction/
 |   |-- models.py
 |   |-- model_registry.py
 |   `-- settings.py
+|-- frontend/
+|   |-- dashboard.py
+|   `-- data_service.py
 |-- models_artifacts/
 |-- docs/
 |-- tests/
@@ -675,7 +808,7 @@ customer-behavior-prediction/
 `-- README.md
 ```
 
-Dashboard, recommendation and full application deployment components remain pending.
+Individual customer explainability, dashboard batch upload and reporting, recommendation outputs and full application deployment remain pending.
 
 ## Challenges and Engineering Solutions
 
@@ -700,6 +833,8 @@ Dashboard, recommendation and full application deployment components remain pend
 | Explanation disagreement | Preserve classifier decision and report local surrogate limitations |
 | Growing artifact inventory | Dynamic inventory and SHA-256 consistency checks |
 | Regression failures | Automated unit and integration testing |
+| Dashboard cold-start overhead | Profile-guided Graph Objects optimization and deferred Plotly Express imports |
+| Historical dashboard data consistency | Atomic import, persisted predictions, read-only queries and reconciliation |
 
 ## Current Limitations
 
@@ -730,7 +865,10 @@ Dashboard, recommendation and full application deployment components remain pend
 - Business summaries are limited to three representatives; arbitrary-customer explanation serving remains pending.
 - The seasonal concentration index is displayed as a percentage in business summaries; it is a concentration measure, not a seasonal purchase share. Probability calibration has not been established.
 - Full clean-clone reproduction of all model training commands and platform-specific dependencies remains to be finalized.
-- Recommendation and preference outputs, dashboard functionality and full application container deployment remain under development.
+- Recommendation and preference outputs, Day 18 dashboard extensions and full application container deployment remain under development.
+- The Day 17 initial full segmentation view performance requirement remains outstanding; cached performance is strong but does not establish cold-load compliance.
+- Historical moving-average revenue forecasts lack independent accuracy evaluation, seasonality modeling and prediction intervals.
+- Churn-risk priority scores and predicted value tiers support prioritization but do not establish causal retention effects or calibrated financial losses.
 - API serving currently covers churn and 90-day CLV predictions; other model outputs are not exposed through these prediction endpoints.
 - Local TestClient benchmarks exclude external network latency, cold starts and concurrent-user load. The 10 MiB upload limit is enforced by the application; multipart parsing may occur before endpoint-level size checks.
 - PostgreSQL integration requires a running local database and existing serving artifacts.
@@ -753,7 +891,8 @@ Dashboard, recommendation and full application deployment components remain pend
 | SHAP–LIME comparison and business explanations | Implemented and tested |
 | Product recommendation and preference outputs | Pending |
 | FastAPI and PostgreSQL integration | Implemented and tested |
-| Streamlit dashboard | Pending |
+| Streamlit analytics dashboard (Day 17) | Implemented and tested; initial-load acceptance outstanding |
+| Customer search, individual SHAP/LIME, dashboard batch upload and PDF/CSV exports (Day 18) | Pending |
 | Docker Compose deployment | Pending |
 | Final documentation and demonstration | Pending |
 

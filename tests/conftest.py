@@ -1,4 +1,4 @@
-﻿"""Shared configuration for automated project testing."""
+"""Shared configuration for automated project testing."""
 
 import matplotlib
 

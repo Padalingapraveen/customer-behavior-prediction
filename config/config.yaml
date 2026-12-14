@@ -650,3 +650,46 @@ database:
   max_overflow: 5
   pool_timeout_seconds: 10
   connect_timeout_seconds: 5
+
+# ============================================================
+# Streamlit Dashboard Configuration
+# ============================================================
+
+dashboard:
+  title: Customer Behavior Prediction Platform
+  organization: Vantara Retail Solutions
+
+  host: 127.0.0.1
+  port: 8501
+
+  cache:
+    ttl_seconds: 300
+
+  performance_targets:
+    full_segment_load_seconds: 3.0
+
+  value_tiers:
+    lower_quantile: 0.25
+    upper_quantile: 0.75
+    labels:
+      low: Low Value
+      medium: Medium Value
+      high: High Value
+
+  leaderboard:
+    default_limit: 20
+
+  forecast:
+    method: moving_average
+    window_months: 3
+    horizon_months: 3
+
+  visualization:
+    currency: GBP
+    currency_symbol: "£"
+    template: plotly_white
+    segment_colors:
+      High-Value Active Customers: "#2563EB"
+      Dormant Low-Value Customers: "#64748B"
+      Recent Declining Buyers: "#D97706"
+      High-Return Customers: "#DC2626"
