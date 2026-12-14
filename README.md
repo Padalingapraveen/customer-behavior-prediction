@@ -4,7 +4,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 3 — Day 15 (implementation and regression verified)**
+**Current milestone: Week 4 — Day 16 (backend implementation and technical verification completed)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -13,7 +13,8 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 13: Autoencoder anomaly detection and configuration performance optimization — Implemented and tested.
 - Day 14: SHAP global and local explainability — Implemented and tested.
 - Day 15: LIME, SHAP–LIME comparison, partial dependence and business explanations — Implemented and tested.
-- Remaining: Product recommendation and preference outputs, independent test evaluation, REST API, dashboard and Docker deployment.
+- Day 16: FastAPI REST endpoints, PostgreSQL integration, CSV batch prediction and local performance verification — Completed.
+- Remaining: Product recommendation and preference outputs, independent test evaluation, dashboard and complete Docker deployment.
 
 ## Key Features
 
@@ -311,6 +312,74 @@ Three deterministic summaries preserve the classifier probability, class, thresh
 
 All reported supervised model results remain provisional. Independent test-set evaluation has not yet been performed.
 
+## Day 16 — REST API and PostgreSQL Backend
+
+The backend loads the existing fitted LightGBM churn classifier and Extra Trees CLV regressor at startup, verifies database readiness and schema compatibility, and reuses the initialized resources. Predictions are persisted in PostgreSQL using atomic transactions. Batch inference is vectorized and preserves input order. The models remain provisional; no independent test partition evaluation or model retraining is implied by serving verification.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Database and serving model readiness |
+| GET | `/models/metadata` | Serving model and feature metadata |
+| POST | `/predict` | Single customer churn and CLV prediction |
+| POST | `/predict/batch` | Multipart CSV batch prediction |
+| GET | `/docs` | Interactive OpenAPI documentation |
+| GET | `/redoc` | API reference |
+
+### Local backend operation
+
+Activate `.demo` from the repository root. Review `.env.example` and configure the existing local PostgreSQL environment using `.env` without committing credentials. Keep Docker Desktop running and ensure the existing `customer_behavior_postgres` container is healthy. The verified database is `customer_behavior` on `127.0.0.1:5432`. The database schema and fitted serving artifacts must already be available.
+
+```powershell
+docker ps
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` to inspect request schemas. The prediction input contains a customer ID, prediction date and 21 serving features. Batch requests use a multipart field named `file` with a UTF-8 CSV containing the corresponding 23 columns. The configured limits are 10,000 rows and 10,485,760 bytes. Invalid CSV inputs return 422; configured upload/row limit violations return 413. Inference failures return 500 and persistence failures return 503. Batch validation rejects invalid records before persistence; database failures roll back the transaction.
+
+### Verified local performance
+
+| Batch records | Request duration (s) | Records/second |
+|---:|---:|---:|
+| 100 | 0.0915 | 1093.23 |
+| 1,000 | 0.3415 | 2928.37 |
+| 5,000 | 1.6642 | 3004.40 |
+| 10,000 | 3.2074 | 3117.77 |
+
+The 10,001-row request returned HTTP 413 with zero database writes. All accepted capacity scenarios verified response ordering, unique prediction identifiers, database consistency, connection pool recovery and unchanged permanent table counts.
+
+Single-customer latency was measured with 10 warm-up requests and 100 sequential measured requests using TestClient, actual serving models and isolated PostgreSQL persistence.
+
+| Metric | Milliseconds |
+|---|---:|
+| Minimum | 29.9103 |
+| Mean | 35.3253 |
+| Median | 34.4822 |
+| p95 | 39.3259 |
+| p99 | 43.9662 |
+| Maximum | 109.1157 |
+
+The local p95 meets the PRD target of below 400 ms. These are local measurements, not a deployed network or concurrent-user service-level guarantee.
+
+### Day 16 verification
+
+- Full regression: 4,768 tests passed; the additional latency test passed separately (4,769 distinct verified tests across the two runs).
+- Source statement coverage: 93.94% (9,076/9,661).
+- API statement coverage: 99.62% (1,044/1,048).
+- Combined statement coverage: 94.50% (10,120/10,709), measured before adding the latency test.
+- All 83 protected dataset and artifact files remained unchanged in the full regression SHA-256 comparison.
+- Ruff, compilation, dependency integrity and Git diff checks passed before the latency test addition.
+- Third-party deprecation warnings and the intentional duplicate-customer SQLAlchemy warning are documented limitations of the current test environment.
+
+To include the actual PostgreSQL integration tests, use the existing local database with its test-schema isolation:
+
+```powershell
+$env:RUN_POSTGRES_INTEGRATION = "1"
+python -m pytest tests -v --cov=src --cov=api --cov-report=term-missing --cov-fail-under=70
+Remove-Item Env:RUN_POSTGRES_INTEGRATION
+```
+
+The integration tests use isolated schemas and verify permanent-table counts and artifact integrity. Full clean-environment reproduction remains a later deployment milestone.
+
 ## Technology Stack
 
 | Category | Technologies |
@@ -323,13 +392,16 @@ All reported supervised model results remain provisional. Independent test-set e
 | Explainability | SHAP 0.46.0, LIME 0.2.0.1 |
 | Model persistence | Joblib, PyTorch state dictionaries |
 | Experiment tracking | Structured CSV logs and JSON metadata |
+| Backend | FastAPI, Pydantic, SQLAlchemy, Psycopg |
+| Database | PostgreSQL 15 |
+| Local database container | Docker |
 | Configuration | YAML |
 | Exploration | Jupyter Notebook |
 | Testing | Pytest, pytest-cov |
 | Code quality | Ruff |
 | Version control | Git and GitHub |
 
-Planned technologies include FastAPI, PostgreSQL, Streamlit and Docker Compose.
+FastAPI, Pydantic, SQLAlchemy, Psycopg and PostgreSQL 15 are implemented for backend serving. Docker Compose is used for the local database; full application containerization and Streamlit remain pending.
 
 ## Installation
 
@@ -508,9 +580,9 @@ The project includes unit tests and integration tests covering data processing, 
 ```powershell
 python -m ruff check .
 python -m pip check
-python -m compileall -q src tests
+python -m compileall -q src api tests
 python -m pytest tests --collect-only -q
-python -m pytest tests -v --cov=src --cov-report=term-missing --cov-fail-under=70
+python -m pytest tests -v --cov=src --cov=api --cov-report=term-missing --cov-fail-under=70
 ```
 
 Some integration tests require the original dataset, generated features, split manifest or previously trained artifacts. A fresh clone must prepare the required inputs before executing the complete regression suite.
@@ -525,9 +597,11 @@ Some integration tests require the original dataset, generated features, split m
 | Day 12 | 1,983 | 93.40% |
 | Day 13 | 2,576 | 93.57% |
 | Day 14 | 2,869 | 93.48% |
-| Day 15 | 3,698 | 93.94% |
+| Day 15 | 3,698 | 93.94% (src) |
+| Day 16 full regression | 4,768 | 94.50% (src + api) |
+| Day 16 additional latency verification | 1 | Separate targeted run |
 
-Latest verification:
+Historical Day 15 verification:
 
 - 3,698 tests passed in 1,454.52 seconds; zero failures and exit code 0.
 - 93.94% measured statement coverage (9,076 of 9,661 statements; pytest rounds to 94%).
@@ -582,14 +656,26 @@ customer-behavior-prediction/
 |   |-- segmentation/
 |   |-- explainability/
 |   `-- utils/
+|-- api/
+|   |-- routers/
+|   |-- schemas/
+|   |-- services/
+|   |-- main.py
+|   |-- database.py
+|   |-- models.py
+|   |-- model_registry.py
+|   `-- settings.py
 |-- models_artifacts/
+|-- docs/
 |-- tests/
+|-- docker-compose.yml
+|-- .env.example
 |-- requirements.txt
 |-- .gitignore
 `-- README.md
 ```
 
-API, dashboard, recommendation and deployment components will be completed in their respective implementation milestones.
+Dashboard, recommendation and full application deployment components remain pending.
 
 ## Challenges and Engineering Solutions
 
@@ -644,7 +730,10 @@ API, dashboard, recommendation and deployment components will be completed in th
 - Business summaries are limited to three representatives; arbitrary-customer explanation serving remains pending.
 - The seasonal concentration index is displayed as a percentage in business summaries; it is a concentration measure, not a seasonal purchase share. Probability calibration has not been established.
 - Full clean-clone reproduction of all model training commands and platform-specific dependencies remains to be finalized.
-- Recommendation and preference outputs, API serving, dashboard functionality and container deployment remain under development.
+- Recommendation and preference outputs, dashboard functionality and full application container deployment remain under development.
+- API serving currently covers churn and 90-day CLV predictions; other model outputs are not exposed through these prediction endpoints.
+- Local TestClient benchmarks exclude external network latency, cold starts and concurrent-user load. The 10 MiB upload limit is enforced by the application; multipart parsing may occur before endpoint-level size checks.
+- PostgreSQL integration requires a running local database and existing serving artifacts.
 
 ## Development Roadmap
 
@@ -663,7 +752,7 @@ API, dashboard, recommendation and deployment components will be completed in th
 | LIME and partial dependence plots | Implemented and tested |
 | SHAP–LIME comparison and business explanations | Implemented and tested |
 | Product recommendation and preference outputs | Pending |
-| FastAPI and PostgreSQL integration | Pending |
+| FastAPI and PostgreSQL integration | Implemented and tested |
 | Streamlit dashboard | Pending |
 | Docker Compose deployment | Pending |
 | Final documentation and demonstration | Pending |

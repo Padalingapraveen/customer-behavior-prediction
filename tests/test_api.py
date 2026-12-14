@@ -181,7 +181,7 @@ def test_openapi_routes(client: TestClient) -> None:
         paths["/predict/batch"]["post"]
         ["requestBody"]["content"]
 )
-    
+
 
 
 @pytest.mark.parametrize(

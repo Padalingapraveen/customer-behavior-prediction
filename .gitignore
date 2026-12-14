@@ -175,3 +175,8 @@ $RECYCLE.BIN/
 *.temp
 *.bak
 *.orig
+
+# Local Development Verification Reports
+/day16_*.txt
+/day16_*.csv
+/day16_*.json
