@@ -4,7 +4,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 4 — Day 17 (analytics dashboard implemented and tested; initial-load performance acceptance outstanding)**
+**Current milestone: Week 4 — Day 18 (individual explainability, batch upload and reporting implemented and locally verified; deployment acceptance outstanding)**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -15,7 +15,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 15: LIME, SHAP–LIME comparison, partial dependence and business explanations — Implemented and tested.
 - Day 16: FastAPI REST endpoints, PostgreSQL integration, CSV batch prediction and local performance verification — Completed.
 - Day 17: Historical PostgreSQL population, Streamlit segmentation dashboard, interactive filters, churn-risk leaderboard, revenue analytics and forecasting — Implemented and tested.
-- Day 18: Individual customer explanations, customer search, CSV batch upload and PDF/CSV downloads — Pending.
+- Day 18: Individual customer explanations, customer search, CSV batch upload and PDF/CSV downloads — Implemented and tested locally; browser upload/download acceptance remains outstanding.
 - Remaining: Product recommendation and preference outputs, independent test evaluation, complete Docker deployment and final handover. The three-second full segmentation view requirement remains outstanding for deployment acceptance.
 
 ## Key Features
@@ -505,7 +505,144 @@ python -m pytest tests --cov=src --cov=api --cov=frontend --cov-report=term-miss
 Remove-Item Env:RUN_POSTGRES_INTEGRATION
 ```
 
-Individual customer search, arbitrary-customer SHAP/LIME serving, dashboard CSV batch upload and PDF/CSV downloads remain Day 18 requirements. Full application containerization and final deployment acceptance remain pending.
+The Day 18 extensions are described in the next section. Full application containerization and final deployment acceptance remain pending.
+
+## Day 18 — Individual Customer Explainability, Batch Upload and Reporting
+
+Day 18 extends the existing Streamlit dashboard without modifying the fitted models, historical datasets or FastAPI inference services. The dashboard now provides five workspaces: Customer Segmentation, Churn Risk Leaderboard, Sales & Revenue Trends, Individual Customer Explainability and Batch Customer Prediction.
+
+### Individual customer search and explainability
+
+- Search the complete configured historical snapshot by positive customer ID, independently of segmentation filters. Distinguish scored, unscored and unknown customers; reject invalid identifiers before database access.
+- Display the stored prediction probability, class, 90-day CLV, country, behavioral segment, value tier, snapshot date and threshold. Verify prediction/model provenance before generating explanations.
+- Reproduce the stored churn prediction using the existing fitted preprocessing and LightGBM model; generate all 60 transformed-feature SHAP contributions and display the top ten. SHAP contributions are in raw log-odds, not probability points or causal effects.
+- Generate LIME explanations with the training-only reference population (3,656 customers), reversible compact feature encoding, 5,000 perturbations and ten feature contributions. The operational adapter supports scored historical customers across train, validation and test partitions without refitting the model.
+- Compare top-feature overlap and direction agreement, aggregate country SHAP contributions for comparison, expose local fidelity and approximation error, and preserve the official classifier decision when LIME disagrees.
+- Load the 5,224-row, 27-column historical feature dataset lazily. Cache feature retrieval for the configured 300-second TTL; keep explanation results session-local and clear them on customer/profile changes.
+
+Supporting modules: `frontend/customer_service.py`, `frontend/customer_explanation_service.py`, `frontend/customer_lime_service.py` and `frontend/customer_workspace.py`.
+
+Operational explanations are for the historical snapshot (September 1, 2011). A newly uploaded prediction that cannot be reproduced from the historical features is not eligible for these explanations. Explanations on test-partition examples do not constitute independent held-out model performance evaluation.
+
+| Explanation verification | Result |
+|---|---:|
+| Individual SHAP verification customers | 9 |
+| SHAP contributions in that verification | 540 |
+| Maximum raw-score additivity error | 2.66e-15 |
+| Maximum reconstructed probability error | 2.64e-16 |
+| Individual LIME verification customers | 7 |
+| Primary LIME perturbations | 35,000 |
+| LIME class agreement | 6/7 (85.71%) |
+| Mean top-ten feature overlap | 74.29% |
+| Pooled direction agreement on comparable features | 49/52 (94.23%) |
+| Mean local fidelity R² | 0.2930 |
+
+For borderline customer 16305, the original model probability is 49.7566%, below the 50% threshold, while the LIME surrogate output is 55.7257%. The official Non-churn decision remains authoritative. Some local surrogates have very low fidelity; class agreement alone does not establish explanation quality. No causal or fairness claims follow from these results.
+
+### CSV batch prediction workspace
+
+The Streamlit uploader reuses the established `POST /predict/batch` endpoint, sending a multipart upload with field `file`. The existing CSV parser validates all 23 required fields (21 model inputs plus `customer_id` and `prediction_date`), with a 10 MiB upload limit and maximum 10,000 records. The backend performs inference and transactional persistence; the frontend does not implement a second prediction engine.
+
+`frontend/batch_client.py` validates the input and reconciles the response schema, filename, ordered customer/date identities and prediction identifiers. `frontend/batch_workspace.py` requires explicit persistence confirmation and displays processed records, unique customers, churn/non-churn counts, churn rate, total predicted CLV across records and the prediction table. Repeated customer IDs and negative CLV are preserved. An identical file-content fingerprint is guarded within the current session, including uncertain outcomes. The client performs no automatic retries and does not follow redirects. A lost response can follow a successful commit; investigate the backend before resubmitting. Session-level protection is not server-side idempotency.
+
+The isolated integration test exercised the actual FastAPI endpoint and fitted models using TestClient with a temporary PostgreSQL schema. Three prediction records for two synthetic customer IDs were committed to the isolated schema, and an invalid upload returned HTTP 422 without additional writes. The schema was removed and the public counts remained unchanged. This is not normal network or browser acceptance.
+
+### Downloadable reports
+
+`frontend/report_service.py` generates in-memory CSV and landscape PDF bytes from a verified batch response without new inference, HTTP requests or database writes. CSV includes all prediction fields, UTF-8 BOM, full numeric values and model experiment provenance; executable-looking text is escaped for spreadsheet safety. PDF includes business summary, prediction/customer IDs, snapshot date, risk, threshold, class and CLV, with 24 records per page. Full provenance is available in the CSV. PDF generation is explicit and prepared bytes are bound to the corresponding response; reruns and report failures do not resubmit the batch. No additional runtime dependencies were introduced.
+
+### Local operation
+
+With the existing `.demo` environment, local PostgreSQL configuration, populated historical database and fitted artifacts available, start the API and dashboard in separate PowerShell terminals from the project root:
+
+```powershell
+.\.demo\Scripts\Activate.ps1
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+.\.demo\Scripts\Activate.ps1
+python -m streamlit run frontend/dashboard.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open `http://127.0.0.1:8501` for the dashboard and `http://127.0.0.1:8000/docs` for API documentation. Ordinary analytics views read PostgreSQL directly and do not need the FastAPI process. Batch scoring requires a running API. The batch client uses the configured API host and port and a 60-second request timeout. Successful uploads persist records; do not use the permanent historical database for synthetic browser trials. Normal network-based and browser upload/download acceptance must be verified against an isolated deployment environment.
+
+### Day 18 performance measurements
+
+Local service-level benchmarks used the existing Windows environment, Python 3.10.11, Streamlit 1.65.0 and Matplotlib 3.10.1.
+
+| Measurement | Observed result |
+|---|---:|
+| Historical customer snapshot load (5,224 records) | 89.18 ms |
+| Cold historical explanation feature load | 6.7168 s |
+| Warm cache retrieval mean (10 reads) | 1.729 ms |
+| Warm cache retrieval p95 | 2.106 ms |
+| Cold-to-warm dataset retrieval ratio | 3,884.83× |
+| Customer lookup mean (7 customers) | 14.53 ms |
+| SHAP mean | 216.00 ms |
+| LIME plus comparison mean | 386.76 ms |
+| Combined explanation mean | 602.76 ms |
+| Combined explanation p95 | 661.52 ms |
+| Combined explanation maximum | 682.62 ms |
+
+All seven benchmark explanations reproduced the stored model probabilities and classifications; all ten cache reads matched the source dataset. Timings exclude browser rendering; combined explanation timings exclude the initial feature load and customer lookup. Cache measurements used Streamlit's memory cache outside the normal runtime. Expiry was not exercised; seven-sample p95 is descriptive rather than a service-level guarantee. Day 17's initial full segmentation view target remains unverified.
+
+| Report | Records | Pages | Generation time | Output size | Sampled RSS increase |
+|---|---:|---:|---:|---:|---:|
+| CSV | 1 | — | 3.66 ms | 293 B | 0.10 MiB |
+| CSV | 100 | — | 6.81 ms | 9,736 B | 0.02 MiB |
+| CSV | 1,000 | — | 24.87 ms | 97,293 B | 1.43 MiB |
+| CSV | 10,000 | — | 146.77 ms | 981,103 B | 7.64 MiB |
+| PDF | 1 | 1 | 0.093 s | 28,607 B | 1.28 MiB |
+| PDF | 24 | 1 | 0.512 s | 33,943 B | 0.59 MiB |
+| PDF | 25 | 2 | 0.556 s | 35,521 B | 0.04 MiB |
+| PDF | 100 | 5 | 1.599 s | 50,775 B | 0.80 MiB |
+| PDF | 1,000 | 42 | 15.103 s | 236,418 B | 3.66 MiB |
+
+All nine report benchmark cases passed; the 10,000-record CSV round trip preserved 5,000 unique customers and 160 negative CLV records. PDF checks verified signatures and page counts, not complete text extraction. Each case ran once after warm-up with RSS sampled every 10 ms. Maximum 10,000-record PDF generation (417 pages) remains untested; CSV is the practical format for large exports. No report benchmark invoked inference or the database.
+
+### Day 18 testing and integrity
+
+| Permanent test module | Passed |
+|---|---:|
+| `test_customer_service.py` | 26 |
+| `test_customer_explanation_service.py` | 27 |
+| `test_customer_lime_service.py` | 19 |
+| `test_customer_workspace.py` | 18 |
+| `test_batch_client.py` | 18 |
+| `test_batch_workspace.py` | 20 |
+| `test_report_service.py` | 10 |
+| New Day 18 tests | 138 |
+| Combined frontend regression (including Day 17) | 228 |
+| Full project regression | 5,132 |
+
+The full regression completed in 1,870.92 seconds with zero failures and 957 warnings. Third-party deprecations and existing test-environment warnings remain documented. Ruff, compilation, dependency and Git whitespace checks passed.
+
+| Coverage scope | Covered / statements | Statement coverage |
+|---|---:|---:|
+| Core source | 9,375 / 9,991 | 93.83% |
+| FastAPI | 1,044 / 1,048 | 99.62% |
+| Frontend | 1,026 / 1,058 | 96.98% |
+| Combined | 11,445 / 12,097 | 94.61% |
+
+The source coverage exceeds the 70% PRD requirement. Batch client, batch workspace and report service each achieved 100% statement coverage; this does not imply complete branch coverage or browser acceptance.
+
+All 79 substantive dataset/model artifacts matched the original Day 17 SHA-256 baseline with no additions, removals or changes. Read-only database checks found 5,942 customers, 1,033,036 transactions, 5,224 segments and 5,224 predictions (1,049,426 total), zero orphan records, duplicate historical predictions, unmatched historical segments, invalid classifications or unexpected dates/horizons. Verification pools had zero checked-out connections. Counts and relational checks do not constitute a full database checksum.
+
+Run the complete regression against the prepared local environment:
+
+```powershell
+$env:RUN_POSTGRES_INTEGRATION = "1"
+python -m ruff check src api frontend tests
+python -m compileall -q src api frontend tests
+python -m pip check
+python -m pytest tests --cov=src --cov=api --cov=frontend --cov-report=term-missing -q
+Remove-Item Env:RUN_POSTGRES_INTEGRATION
+```
+
+### Remaining acceptance work
+
+Day 18 local functionality and planned benchmarks are verified. Independent held-out churn and CLV evaluation, recommendation/preference outputs, initial full segmentation view under three seconds, actual browser batch uploads/downloads, cache expiry behavior, maximum PDF capacity and full clean-environment Docker deployment remain outstanding. The model selection remains provisional; no final PRD compliance claim is made.
 
 ## Technology Stack
 
@@ -515,6 +652,8 @@ Individual customer search, arbitrary-customer SHAP/LIME serving, dashboard CSV 
 | Data processing | Pandas, NumPy, OpenPyXL |
 | Visualization | Matplotlib, Seaborn, Plotly |
 | Frontend | Streamlit 1.65.0 |
+| HTTP client | HTTPX |
+| Reporting | Pandas CSV, Matplotlib PDF |
 | Machine learning | Scikit-learn, XGBoost, LightGBM |
 | Deep learning | PyTorch |
 | Explainability | SHAP 0.46.0, LIME 0.2.0.1 |
@@ -730,6 +869,8 @@ Some integration tests require the original dataset, generated features, split m
 | Day 16 additional latency verification | 1 | Separate targeted run |
 | Day 17 dashboard suite | 90 | 98.36% (frontend) |
 | Day 17 full regression | 4,994 | 94.57% (src + api + frontend) |
+| Day 18 frontend regression | 228 | 96.98% (frontend) |
+| Day 18 full regression | 5,132 | 94.61% (src + api + frontend) |
 
 Historical Day 15 verification:
 
@@ -797,7 +938,14 @@ customer-behavior-prediction/
 |   `-- settings.py
 |-- frontend/
 |   |-- dashboard.py
-|   `-- data_service.py
+|   |-- data_service.py
+|   |-- customer_service.py
+|   |-- customer_explanation_service.py
+|   |-- customer_lime_service.py
+|   |-- customer_workspace.py
+|   |-- batch_client.py
+|   |-- batch_workspace.py
+|   `-- report_service.py
 |-- models_artifacts/
 |-- docs/
 |-- tests/
@@ -808,7 +956,7 @@ customer-behavior-prediction/
 `-- README.md
 ```
 
-Individual customer explainability, dashboard batch upload and reporting, recommendation outputs and full application deployment remain pending.
+Individual customer explainability, dashboard batch upload and reporting are implemented. Recommendation outputs and full application deployment remain pending.
 
 ## Challenges and Engineering Solutions
 
@@ -835,8 +983,16 @@ Individual customer explainability, dashboard batch upload and reporting, recomm
 | Regression failures | Automated unit and integration testing |
 | Dashboard cold-start overhead | Profile-guided Graph Objects optimization and deferred Plotly Express imports |
 | Historical dashboard data consistency | Atomic import, persisted predictions, read-only queries and reconciliation |
+| Individual explanation loading cost | Lazy feature loading with cached historical data |
+| Stale explanations and reports | Session-local results tied to the corresponding prediction profile or response |
+| Batch transport uncertainty | No automatic retries; session-local content fingerprint guard |
+| Spreadsheet formula injection | Escape potentially executable CSV text fields while preserving numeric values |
 
 ## Current Limitations
+
+- Batch duplicate prevention is session-local, not server-side idempotency; uncertain outcomes require reconciliation before retry.
+- The 300-second feature cache expiry, actual browser batch uploads/downloads and maximum-size PDF generation remain unverified.
+- The historical explanation workspace cannot explain arbitrary uploaded feature rows that do not reproduce the original stored prediction.
 
 - The dataset represents historical transactions from 2009 to 2011 and may not reflect current purchasing behavior.
 - Evaluation uses a single historical prediction cutoff and customer-level partitions; future temporal generalization has not been independently established.
@@ -856,16 +1012,16 @@ Individual customer explainability, dashboard batch upload and reporting, recomm
 - SHAP explains the fitted model rather than establishing causal relationships.
 - Engagement score incorporates RFM information, so its attribution overlaps with individual behavioral predictors.
 - Zero country-feature attribution in the evaluated explanations does not establish fairness.
-- SHAP uses the validation partition and the provisional model; independent test explanations have not been evaluated.
+- Offline SHAP evaluation uses the validation partition and provisional model. Day 18 operational examples include test-partition customers, but independent held-out performance evaluation remains outstanding.
 - Force plot probability labels are rounded; the borderline customer is below the threshold despite displaying 0.50.
 - Interactive force plot hover behavior remains unverified.
 - SHAP/NumPy deprecation and LightGBM output-format warnings remain non-blocking.
-- LIME fidelity varies across the three representatives; the borderline surrogate disagrees with the classifier. Perturbations may create unrealistic correlated feature combinations. The configured sample-around-instance option may have limited effect with discretization enabled.
+- LIME fidelity varies across offline representatives and Day 18 operational examples; the borderline surrogate disagrees with the classifier. Perturbations may create unrealistic correlated feature combinations. The configured sample-around-instance option may have limited effect with discretization enabled.
 - PDP is calculated in transformed feature space; correlated and derived features limit interpretation. Neither PDP nor LIME establishes causality.
-- Business summaries are limited to three representatives; arbitrary-customer explanation serving remains pending.
+- Persisted offline business summaries remain limited to three representatives. Day 18 supports on-demand explanations for scored historical customers whose original predictions can be reproduced; it does not explain arbitrary uploaded feature rows.
 - The seasonal concentration index is displayed as a percentage in business summaries; it is a concentration measure, not a seasonal purchase share. Probability calibration has not been established.
 - Full clean-clone reproduction of all model training commands and platform-specific dependencies remains to be finalized.
-- Recommendation and preference outputs, Day 18 dashboard extensions and full application container deployment remain under development.
+- Recommendation and preference outputs and full application container deployment remain under development. Day 18 browser upload/download acceptance remains outstanding.
 - The Day 17 initial full segmentation view performance requirement remains outstanding; cached performance is strong but does not establish cold-load compliance.
 - Historical moving-average revenue forecasts lack independent accuracy evaluation, seasonality modeling and prediction intervals.
 - Churn-risk priority scores and predicted value tiers support prioritization but do not establish causal retention effects or calibrated financial losses.
@@ -892,7 +1048,7 @@ Individual customer explainability, dashboard batch upload and reporting, recomm
 | Product recommendation and preference outputs | Pending |
 | FastAPI and PostgreSQL integration | Implemented and tested |
 | Streamlit analytics dashboard (Day 17) | Implemented and tested; initial-load acceptance outstanding |
-| Customer search, individual SHAP/LIME, dashboard batch upload and PDF/CSV exports (Day 18) | Pending |
+| Customer search, individual SHAP/LIME, dashboard batch upload and PDF/CSV exports (Day 18) | Implemented and tested locally; browser acceptance outstanding |
 | Docker Compose deployment | Pending |
 | Final documentation and demonstration | Pending |
 

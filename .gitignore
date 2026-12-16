@@ -189,3 +189,18 @@ $RECYCLE.BIN/
 # Day 17 temporary benchmarking artifacts
 /day17_*.py
 /day17_*.prof
+
+# Day 18 temporary verification artifacts
+/day18_*.txt
+/day18_*.json
+/day18_*.csv
+/day18_*.py
+/day18_*.prof
+
+# Day 18 local verification artifacts
+/day18_*.txt
+/day18_*.json
+/day18_*.csv
+/day18_*.py
+/day18_*.prof
+/day17_protected_baseline.json

@@ -169,6 +169,8 @@ def render_sidebar(
                 "Customer Segmentation",
                 "Churn Risk Leaderboard",
                 "Sales & Revenue Trends",
+                "Individual Customer Explainability",
+                "Batch Customer Prediction",
             ],
             index=0,
         )
@@ -1438,7 +1440,12 @@ def main() -> None:
         if not render_database_status(database):
             st.stop()
 
-        if page == "Sales & Revenue Trends":
+        if page == "Batch Customer Prediction":
+            from frontend.batch_workspace import render_batch_workspace
+
+            render_batch_workspace(config["api"], settings)
+
+        elif page == "Sales & Revenue Trends":
 
             with st.spinner(
                 "Loading historical revenue..."
@@ -1464,11 +1471,16 @@ def main() -> None:
                     )
                 )
 
-            filtered_customers = render_customer_filters(
-                customers,
-                thresholds,
-                settings,
-            )
+            if page == "Individual Customer Explainability":
+                from frontend.customer_workspace import render_customer_workspace
+
+                render_customer_workspace(database, customers, settings)
+            else:
+                filtered_customers = render_customer_filters(
+                    customers,
+                    thresholds,
+                    settings,
+                )
 
             if page == "Customer Segmentation":
 
