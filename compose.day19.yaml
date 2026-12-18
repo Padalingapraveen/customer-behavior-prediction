@@ -1,0 +1,68 @@
+name: customer-behavior-day19
+
+x-db: &db
+  POSTGRES_DB: customer_behavior
+  POSTGRES_USER: day19
+  POSTGRES_PASSWORD: ${DAY19_PASSWORD:?Use day19_launch.py}
+
+x-app: &app
+  image: customer-behavior-app:day19
+  pull_policy: never
+  user: "10001:10001"
+  environment:
+    <<: *db
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    PYTHONPATH: /app
+  volumes:
+    - type: bind
+      source: ./data
+      target: /app/data
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: ./models_artifacts
+      target: /app/models_artifacts
+      read_only: true
+      bind: {create_host_path: false}
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment: *db
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["rehearsal_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "day19", "-d", "customer_behavior"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *app
+    depends_on:
+      postgres: {condition: service_healthy}
+    # Streamlit shares this namespace so its existing API URL works.
+    ports: ["127.0.0.1:8001:8000", "127.0.0.1:8502:8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=5).close()"]
+      interval: 5s
+      timeout: 8s
+      start_period: 60s
+      retries: 24
+
+  dashboard:
+    <<: *app
+    network_mode: service:api
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["python", "-m", "streamlit", "run", "frontend/dashboard.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5).close()"]
+      interval: 5s
+      timeout: 8s
+      retries: 24
+
+volumes:
+  rehearsal_data:
+    name: customer-behavior-day19_rehearsal_data

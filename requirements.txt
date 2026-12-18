@@ -109,7 +109,7 @@ python-dotenv==1.2.4
 python-json-logger==4.2.0
 python-multipart==0.0.32
 pytz==2026.6
-pywinpty==3.1.2
+pywinpty==3.1.2; sys_platform == "win32"
 PyYAML==6.0.2
 pyzmq==27.3.0
 referencing==0.37.0
@@ -153,7 +153,8 @@ wcwidth==0.9.6
 webcolors==25.10.0
 webencodings==0.6.1
 websocket-client==1.9.2
-xgboost==2.1.4
+xgboost==2.1.4; sys_platform != "linux"
+xgboost-cpu==2.1.4; sys_platform == "linux"
 
 # Streamlit dashboard dependencies
 streamlit==1.65.0

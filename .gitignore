@@ -196,11 +196,15 @@ $RECYCLE.BIN/
 /day18_*.csv
 /day18_*.py
 /day18_*.prof
-
-# Day 18 local verification artifacts
-/day18_*.txt
-/day18_*.json
-/day18_*.csv
-/day18_*.py
-/day18_*.prof
 /day17_protected_baseline.json
+
+# Day 19 local measurements, validation scripts and generated reports
+/day19_*.txt
+/day19_*.json
+/day19_*.xml
+/day19_*.coverage
+/day19_*.csv
+/day19_*.pdf
+/day19_*.prof
+/day19_step*.py
+/.customer-behavior-day19-password

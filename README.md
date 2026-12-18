@@ -4,7 +4,7 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Current milestone: Week 4 — Day 18 (individual explainability, batch upload and reporting implemented and locally verified; deployment acceptance outstanding)**
+**Week 4 · Day 19 — Local Docker Compose deployment verified. Fresh dashboard loads still exceed the three-second target.**
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -16,7 +16,8 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 16: FastAPI REST endpoints, PostgreSQL integration, CSV batch prediction and local performance verification — Completed.
 - Day 17: Historical PostgreSQL population, Streamlit segmentation dashboard, interactive filters, churn-risk leaderboard, revenue analytics and forecasting — Implemented and tested.
 - Day 18: Individual customer explanations, customer search, CSV batch upload and PDF/CSV downloads — Implemented and tested locally; browser upload/download acceptance remains outstanding.
-- Remaining: Product recommendation and preference outputs, independent test evaluation, complete Docker deployment and final handover. The three-second full segmentation view requirement remains outstanding for deployment acceptance.
+- Day 19 — FastAPI, Streamlit and a restored PostgreSQL copy ran together under Docker Compose. See [Local Docker deployment](#local-docker-deployment).
+- Remaining work includes independent held-out evaluation, recommendations, browser batch upload and download verification, fresh-load performance and final handover.
 
 ## Key Features
 
@@ -471,7 +472,7 @@ Profiling identified library initialization and first-chart creation as signific
 
 The benchmark used three independent Python processes and 30 cached segmentation reruns per implementation. Initial AppTest execution improved by 62.21%; cached segmentation improved by 72.63%. All cached runs met the three-second reference, but none of the three optimized independent initial AppTest runs did (3.086–3.339 s). First leaderboard navigation became slower, consistent with deferred initialization, although its exact cause was not isolated.
 
-A local browser DevTools observation recorded LCP 5.32 s (heading element), CLS 0.00 and INP 40 ms. LCP is not a full-view completion measurement. **The PRD's under-three-second initial full segmentation view requirement is not yet demonstrated.** Retest full-view browser loading during Day 19 deployment acceptance. Local AppTest timings do not measure browser-side rendering or deployed concurrent-user performance.
+A local browser DevTools observation recorded LCP 5.32 s (heading element), CLS 0.00 and INP 40 ms. LCP is not a full-view completion measurement. **The PRD's under-three-second initial full segmentation view requirement is not yet demonstrated.** Day 19 browser results appear below. Local AppTest timings do not measure browser-side rendering or deployed concurrent-user performance.
 
 ### Day 17 verification
 
@@ -505,7 +506,7 @@ python -m pytest tests --cov=src --cov=api --cov=frontend --cov-report=term-miss
 Remove-Item Env:RUN_POSTGRES_INTEGRATION
 ```
 
-The Day 18 extensions are described in the next section. Full application containerization and final deployment acceptance remain pending.
+The Day 18 extensions are described in the next section. Day 19 adds a separate Compose deployment for local validation.
 
 ## Day 18 — Individual Customer Explainability, Batch Upload and Reporting
 
@@ -644,6 +645,69 @@ Remove-Item Env:RUN_POSTGRES_INTEGRATION
 
 Day 18 local functionality and planned benchmarks are verified. Independent held-out churn and CLV evaluation, recommendation/preference outputs, initial full segmentation view under three seconds, actual browser batch uploads/downloads, cache expiry behavior, maximum PDF capacity and full clean-environment Docker deployment remain outstanding. The model selection remains provisional; no final PRD compliance claim is made.
 
+## Local Docker deployment
+
+Day 19 runs the application against a restored copy of the September 2011 snapshot. The Compose project is `customer-behavior-day19`. It uses a dedicated volume named `customer-behavior-day19_rehearsal_data`. The original PostgreSQL service stays on port 5432 with its own volume.
+
+| Service | Local address | Verification |
+|---|---|---|
+| FastAPI | [API documentation](http://127.0.0.1:8001/docs) | [Health](http://127.0.0.1:8001/health) reports database connectivity and both models loaded |
+| Streamlit | [Dashboard](http://127.0.0.1:8502) | [Health](http://127.0.0.1:8502/_stcore/health) returns HTTP 200 |
+| Rehearsal PostgreSQL 15 | `127.0.0.1:5433` | Database `customer_behavior`, user `day19` |
+
+Streamlit shares the API container's network namespace, so both web ports appear on the API container in Docker. Inside that namespace the batch client reaches FastAPI at `127.0.0.1:8000`. Keep this address in the API configuration. Both application containers run as UID and GID 10001 and mount `data/` and `models_artifacts/` read-only.
+
+### Prepare and run
+
+Use the repository root, Docker Desktop in Linux container mode, Docker Compose with health-check waiting support and a Python environment with PyYAML. Supply the original data, trained artifacts and verified custom-format PostgreSQL dump separately. A Git checkout alone cannot reproduce the populated deployment.
+
+The launcher expects `CustomerBehavior_Backups/pre_docker_migration_20261216_232718.dump` beside the repository directory. For a different location, set `$env:DAY19_BACKUP` to the absolute path of the same verified dump in PowerShell. The launcher checks its pinned SHA-256 on both `check` and `start`. If the hash differs, verify the source of the dump before proceeding.
+
+Build once and repeat after application or dependency changes. Skip the build when the verified image is already present.
+
+```powershell
+docker build --platform linux/amd64 -t customer-behavior-app:day19 -f Dockerfile .
+```
+
+Validate the local prerequisites, start services and check their status. Stop at any command error.
+
+```powershell
+python day19_launch.py check
+python day19_launch.py start
+python day19_launch.py status
+Invoke-RestMethod http://127.0.0.1:8001/health
+Invoke-RestMethod http://127.0.0.1:8502/_stcore/health
+```
+
+On first start, the launcher generates a password in the user's home directory under `.customer-behavior-day19-password`. Keep it private and retain it with the corresponding volume. If the file is lost, recover the original credential before restarting an existing database. Generating another password will not rotate the database credential.
+
+The launcher checks the project, service and volume before restoring. It restores in one transaction only when the public schema has no tables. Existing public tables cause the restore to be skipped. A historical count mismatch stops startup without overwriting tables. Successful batch submissions persist predictions and can change those counts. Use a separate disposable backend for write trials.
+
+Inspect recent logs or stop the rehearsal while retaining its volume.
+
+```powershell
+python day19_launch.py logs
+python day19_launch.py stop
+```
+
+### Day 19 verification
+
+The Windows regression run with PostgreSQL integration enabled passed 5,132 tests with zero skips and 94.61% statement coverage across `src`, `api` and `frontend`. The 957 warnings included dependency deprecations. Docker verification separately exercised service health, dashboard rendering, customer explanations and isolated batch processing. The batch check persisted three predictions for two customers, rejected invalid CSV with HTTP 422 and generated a three-row CSV and a PDF. A manual browser upload and download cycle remains open.
+
+All 79 protected files matched the baseline. The permanent database contained 5,942 customers, 1,033,036 transactions, 5,224 segments and 5,224 predictions. Seven relational and prediction checks found zero issues. No connections remained checked out. Verification covered counts and selected relationships without a full database checksum.
+
+### Dashboard performance
+
+**Fresh sessions missed the three-second target.** In a local Edge run against the running stack, the measurement required four expected metrics, two drawn charts and a table canvas. This approximates view readiness. It excludes browser process startup and does not test concurrent users.
+
+| Browser condition | Median view time | Under 3 seconds |
+|---|---:|---:|
+| Fresh context | 4.165 s | 0 of 5 |
+| Normal reload | 2.320 s | 5 of 5 |
+| Reload with browser cache disabled | 2.837 s | 4 of 5 |
+
+Two separate six-pair experiments tested earlier loading of the Plotly and DataFrame modules. Early imports reduced the median view time from 4.122 to 3.449 seconds. Module preloading reduced it from 4.148 to 3.769 seconds. Both delayed metric visibility in every pair. The shipped dashboard retains its original loading behavior.
+
 ## Technology Stack
 
 | Category | Technologies |
@@ -661,14 +725,14 @@ Day 18 local functionality and planned benchmarks are verified. Independent held
 | Experiment tracking | Structured CSV logs and JSON metadata |
 | Backend | FastAPI, Pydantic, SQLAlchemy, Psycopg |
 | Database | PostgreSQL 15 |
-| Local database container | Docker |
+| Local deployment | Docker Desktop and Docker Compose |
 | Configuration | YAML |
 | Exploration | Jupyter Notebook |
 | Testing | Pytest, pytest-cov |
 | Code quality | Ruff |
 | Version control | Git and GitHub |
 
-FastAPI, Pydantic, SQLAlchemy, Psycopg and PostgreSQL 15 are implemented for backend serving. Docker Compose is used for the local database; Streamlit analytics is implemented and tested locally. Full application containerization remains pending.
+FastAPI, Pydantic, SQLAlchemy, Psycopg and PostgreSQL 15 are implemented for backend serving. The original Compose file runs PostgreSQL. The Day 19 Compose file runs the API, dashboard and a separate PostgreSQL copy.
 
 ## Installation
 
@@ -691,7 +755,7 @@ On Linux or macOS, activate the virtual environment using:
 source .demo/bin/activate
 ```
 
-Platform-specific dependency compatibility will be finalized during deployment.
+Windows uses pywinpty and the standard XGBoost package. The tested Linux image uses xgboost-cpu and CPU-only PyTorch.
 
 ## Dataset Setup
 
@@ -871,6 +935,7 @@ Some integration tests require the original dataset, generated features, split m
 | Day 17 full regression | 4,994 | 94.57% (src + api + frontend) |
 | Day 18 frontend regression | 228 | 96.98% (frontend) |
 | Day 18 full regression | 5,132 | 94.61% (src + api + frontend) |
+| Day 19 full regression with PostgreSQL enabled | 5,132 | 94.61% (src + api + frontend) |
 
 Historical Day 15 verification:
 
@@ -950,13 +1015,17 @@ customer-behavior-prediction/
 |-- docs/
 |-- tests/
 |-- docker-compose.yml
+|-- Dockerfile
+|-- .dockerignore
+|-- compose.day19.yaml
+|-- day19_launch.py
 |-- .env.example
 |-- requirements.txt
 |-- .gitignore
 `-- README.md
 ```
 
-Individual customer explainability, dashboard batch upload and reporting are implemented. Recommendation outputs and full application deployment remain pending.
+Individual customer explainability, dashboard batch upload and reporting are implemented. Day 19 verifies the local container stack. Recommendation outputs remain pending.
 
 ## Challenges and Engineering Solutions
 
@@ -1021,7 +1090,7 @@ Individual customer explainability, dashboard batch upload and reporting are imp
 - Persisted offline business summaries remain limited to three representatives. Day 18 supports on-demand explanations for scored historical customers whose original predictions can be reproduced; it does not explain arbitrary uploaded feature rows.
 - The seasonal concentration index is displayed as a percentage in business summaries; it is a concentration measure, not a seasonal purchase share. Probability calibration has not been established.
 - Full clean-clone reproduction of all model training commands and platform-specific dependencies remains to be finalized.
-- Recommendation and preference outputs and full application container deployment remain under development. Day 18 browser upload/download acceptance remains outstanding.
+- Recommendation and preference outputs, clean-machine deployment and browser upload/download acceptance remain outstanding.
 - The Day 17 initial full segmentation view performance requirement remains outstanding; cached performance is strong but does not establish cold-load compliance.
 - Historical moving-average revenue forecasts lack independent accuracy evaluation, seasonality modeling and prediction intervals.
 - Churn-risk priority scores and predicted value tiers support prioritization but do not establish causal retention effects or calibrated financial losses.
@@ -1049,7 +1118,7 @@ Individual customer explainability, dashboard batch upload and reporting are imp
 | FastAPI and PostgreSQL integration | Implemented and tested |
 | Streamlit analytics dashboard (Day 17) | Implemented and tested; initial-load acceptance outstanding |
 | Customer search, individual SHAP/LIME, dashboard batch upload and PDF/CSV exports (Day 18) | Implemented and tested locally; browser acceptance outstanding |
-| Docker Compose deployment | Pending |
+| Docker Compose deployment (Day 19) | Verified locally with an isolated database copy. Fresh-load target remains open. |
 | Final documentation and demonstration | Pending |
 
 ## Dataset Attribution
