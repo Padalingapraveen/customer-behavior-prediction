@@ -1,0 +1,845 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Customer Behavior Prediction Platform",
+    "description": "REST API for customer churn prediction, customer lifetime value estimation, model metadata and application readiness.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Get Health",
+        "description": "Report database connectivity and model readiness.",
+        "operationId": "get_health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Application unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/metadata": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Get Model Metadata",
+        "description": "Return selected model metrics and provenance.",
+        "operationId": "get_model_metadata_models_metadata_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelMetadataResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model resources unavailable"
+          }
+        }
+      }
+    },
+    "/predict": {
+      "post": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Predict Customer",
+        "description": "Generate and persist a single customer prediction.",
+        "operationId": "predict_customer_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Prediction processing failed"
+          },
+          "503": {
+            "description": "Prediction service unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict/batch": {
+      "post": {
+        "tags": [
+          "Predictions"
+        ],
+        "summary": "Predict Batch",
+        "description": "Generate and persist predictions from a CSV upload.",
+        "operationId": "predict_batch_predict_batch_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_batch_predict_batch_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "CSV upload exceeds configured limits"
+          },
+          "422": {
+            "description": "Invalid CSV prediction input"
+          },
+          "500": {
+            "description": "Batch prediction processing failed"
+          },
+          "503": {
+            "description": "Prediction service unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchPredictionResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "total_records": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Total Records"
+          },
+          "successful_predictions": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Successful Predictions"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionResponse"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Predictions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filename",
+          "total_records",
+          "successful_predictions",
+          "predictions"
+        ],
+        "title": "BatchPredictionResponse",
+        "description": "Represent a successfully processed prediction batch."
+      },
+      "Body_predict_batch_predict_batch_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_predict_batch_predict_batch_post"
+      },
+      "ClassificationMetrics": {
+        "properties": {
+          "accuracy": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Accuracy"
+          },
+          "precision": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Recall"
+          },
+          "f1_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "F1 Score"
+          },
+          "roc_auc": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Roc Auc"
+          },
+          "specificity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Specificity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accuracy",
+          "precision",
+          "recall",
+          "f1_score",
+          "roc_auc",
+          "specificity"
+        ],
+        "title": "ClassificationMetrics",
+        "description": "Represent classifier validation metrics."
+      },
+      "ClassifierMetadata": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Name"
+          },
+          "experiment_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Experiment Id"
+          },
+          "artifact_filename": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Artifact Filename"
+          },
+          "selection_status": {
+            "type": "string",
+            "const": "provisional",
+            "title": "Selection Status"
+          },
+          "evaluation_partition": {
+            "type": "string",
+            "const": "validation",
+            "title": "Evaluation Partition"
+          },
+          "threshold": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Threshold"
+          },
+          "validation_customers": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Validation Customers"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ClassificationMetrics"
+          },
+          "cv_roc_auc_mean": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cv Roc Auc Mean"
+          },
+          "cv_roc_auc_std": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cv Roc Auc Std"
+          },
+          "validation_targets_met": {
+            "type": "boolean",
+            "title": "Validation Targets Met"
+          },
+          "cv_target_met": {
+            "type": "boolean",
+            "title": "Cv Target Met"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_name",
+          "experiment_id",
+          "artifact_filename",
+          "selection_status",
+          "evaluation_partition",
+          "threshold",
+          "validation_customers",
+          "metrics",
+          "cv_roc_auc_mean",
+          "cv_roc_auc_std",
+          "validation_targets_met",
+          "cv_target_met"
+        ],
+        "title": "ClassifierMetadata",
+        "description": "Describe the selected churn classifier."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "unhealthy"
+            ],
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unavailable"
+            ],
+            "title": "Database"
+          },
+          "churn_model": {
+            "type": "string",
+            "enum": [
+              "loaded",
+              "unavailable"
+            ],
+            "title": "Churn Model"
+          },
+          "clv_model": {
+            "type": "string",
+            "enum": [
+              "loaded",
+              "unavailable"
+            ],
+            "title": "Clv Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "database",
+          "churn_model",
+          "clv_model"
+        ],
+        "title": "HealthResponse",
+        "description": "Represent prediction service readiness."
+      },
+      "ModelMetadataResponse": {
+        "properties": {
+          "churn_model": {
+            "$ref": "#/components/schemas/ClassifierMetadata"
+          },
+          "clv_model": {
+            "$ref": "#/components/schemas/RegressorMetadata"
+          },
+          "feature_count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Feature Count"
+          },
+          "feature_names": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Feature Names"
+          },
+          "independent_test_evaluated": {
+            "type": "boolean",
+            "const": false,
+            "title": "Independent Test Evaluated"
+          },
+          "limitations": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "churn_model",
+          "clv_model",
+          "feature_count",
+          "feature_names",
+          "independent_test_evaluated",
+          "limitations"
+        ],
+        "title": "ModelMetadataResponse",
+        "description": "Represent the currently selected serving models."
+      },
+      "PredictionRequest": {
+        "properties": {
+          "recency_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Recency Days"
+          },
+          "frequency": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Frequency"
+          },
+          "monetary_total": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Monetary Total"
+          },
+          "monetary_average": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Monetary Average"
+          },
+          "historical_clv": {
+            "type": "number",
+            "title": "Historical Clv"
+          },
+          "average_basket_size": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Average Basket Size"
+          },
+          "purchase_frequency_trend": {
+            "type": "number",
+            "title": "Purchase Frequency Trend"
+          },
+          "purchase_gap_variance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Purchase Gap Variance"
+          },
+          "return_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Return Rate"
+          },
+          "seasonal_concentration": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Seasonal Concentration"
+          },
+          "discount_sensitivity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Discount Sensitivity"
+          },
+          "engagement_score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Engagement Score"
+          },
+          "affinity_seasonal": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Seasonal"
+          },
+          "affinity_toys_games": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Toys Games"
+          },
+          "affinity_bags_accessories": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Bags Accessories"
+          },
+          "affinity_kitchen_dining": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Kitchen Dining"
+          },
+          "affinity_garden_outdoor": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Garden Outdoor"
+          },
+          "affinity_home_decor": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Home Decor"
+          },
+          "affinity_gifts_stationery": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Gifts Stationery"
+          },
+          "affinity_other": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Affinity Other"
+          },
+          "country": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Country"
+          },
+          "customer_id": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Customer Id"
+          },
+          "prediction_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Prediction Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recency_days",
+          "frequency",
+          "monetary_total",
+          "monetary_average",
+          "historical_clv",
+          "average_basket_size",
+          "purchase_frequency_trend",
+          "purchase_gap_variance",
+          "return_rate",
+          "seasonal_concentration",
+          "discount_sensitivity",
+          "engagement_score",
+          "affinity_seasonal",
+          "affinity_toys_games",
+          "affinity_bags_accessories",
+          "affinity_kitchen_dining",
+          "affinity_garden_outdoor",
+          "affinity_home_decor",
+          "affinity_gifts_stationery",
+          "affinity_other",
+          "country",
+          "customer_id",
+          "prediction_date"
+        ],
+        "title": "PredictionRequest",
+        "description": "Represent a validated customer prediction request."
+      },
+      "PredictionResponse": {
+        "properties": {
+          "prediction_id": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Prediction Id"
+          },
+          "customer_id": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Customer Id"
+          },
+          "prediction_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Prediction Date"
+          },
+          "prediction_horizon_days": {
+            "type": "integer",
+            "const": 90,
+            "title": "Prediction Horizon Days"
+          },
+          "churn_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Churn Probability"
+          },
+          "churn_threshold": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Churn Threshold"
+          },
+          "churn_class": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Churn Class"
+          },
+          "predicted_clv": {
+            "type": "number",
+            "title": "Predicted Clv"
+          },
+          "churn_model_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Churn Model Name"
+          },
+          "churn_experiment_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Churn Experiment Id"
+          },
+          "clv_model_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Clv Model Name"
+          },
+          "clv_experiment_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Clv Experiment Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prediction_id",
+          "customer_id",
+          "prediction_date",
+          "prediction_horizon_days",
+          "churn_probability",
+          "churn_threshold",
+          "churn_class",
+          "predicted_clv",
+          "churn_model_name",
+          "churn_experiment_id",
+          "clv_model_name",
+          "clv_experiment_id"
+        ],
+        "title": "PredictionResponse",
+        "description": "Represent a successfully persisted customer prediction."
+      },
+      "RegressionMetrics": {
+        "properties": {
+          "mae": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mae"
+          },
+          "rmse": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Rmse"
+          },
+          "r2": {
+            "type": "number",
+            "maximum": 1.0,
+            "title": "R2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mae",
+          "rmse",
+          "r2"
+        ],
+        "title": "RegressionMetrics",
+        "description": "Represent regression validation metrics."
+      },
+      "RegressorMetadata": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Name"
+          },
+          "algorithm": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Algorithm"
+          },
+          "experiment_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Experiment Id"
+          },
+          "artifact_filename": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Artifact Filename"
+          },
+          "selection_status": {
+            "type": "string",
+            "const": "provisional",
+            "title": "Selection Status"
+          },
+          "evaluation_partition": {
+            "type": "string",
+            "const": "validation",
+            "title": "Evaluation Partition"
+          },
+          "validation_customers": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Validation Customers"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/RegressionMetrics"
+          },
+          "cv_r2_mean": {
+            "type": "number",
+            "maximum": 1.0,
+            "title": "Cv R2 Mean"
+          },
+          "cv_r2_std": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cv R2 Std"
+          },
+          "validation_targets_met": {
+            "type": "boolean",
+            "title": "Validation Targets Met"
+          },
+          "cv_target_met": {
+            "type": "boolean",
+            "title": "Cv Target Met"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_name",
+          "algorithm",
+          "experiment_id",
+          "artifact_filename",
+          "selection_status",
+          "evaluation_partition",
+          "validation_customers",
+          "metrics",
+          "cv_r2_mean",
+          "cv_r2_std",
+          "validation_targets_met",
+          "cv_target_met"
+        ],
+        "title": "RegressorMetadata",
+        "description": "Describe the selected CLV regressor."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

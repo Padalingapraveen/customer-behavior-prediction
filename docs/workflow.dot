@@ -1,0 +1,25 @@
+digraph G {
+ graph [bgcolor="#f6f9fc",pad=.4,nodesep=.35,ranksep=.52,fontname="DejaVu Sans Bold",fontsize=19,fontcolor="#132e49",labelloc=t,labeljust=l,dpi=160]
+ node [shape=box,style="filled,rounded",margin="0.22,0.15",fontname="DejaVu Sans",fontsize=12,fillcolor="#ffffff",color="#a9bfd3",fontcolor="#142e4c",penwidth=1.4]
+ edge [color="#526e8c",penwidth=1.4,arrowsize=.75,fontname="DejaVu Sans",fontsize=10,fontcolor="#334e68"]
+ label="03    Dashboard    /    Customer review and batch scoring\n"
+a [fillcolor="#e0ebfd",label=<<B>Choose a workspace</B><BR/><FONT POINT-SIZE="11">Check the snapshot date and horizon</FONT>>]
+b [fillcolor="#ffffff",label=<<B>Review segments</B><BR/><FONT POINT-SIZE="11">Filter by country, segment or value tier <BR/>Rank customers at risk</FONT>>]
+c [fillcolor="#ffffff",label=<<B>Search customer ID</B><BR/><FONT POINT-SIZE="11">Validate and look up the historical score</FONT>>]
+d [fillcolor="#d5f4ed",label=<<B>Scored customer</B><BR/><FONT POINT-SIZE="11">Review churn probability and 90-day CLV <BR/>Request SHAP and LIME</FONT>>]
+e [fillcolor="#ffefce",label=<<B>No historical score</B><BR/><FONT POINT-SIZE="11">Distinguish unknown and unscored IDs <BR/>No individual explanation</FONT>>]
+f [fillcolor="#ffffff",label=<<B>Check a UTF-8 CSV</B><BR/><FONT POINT-SIZE="11">Review limits and required fields <BR/>Confirm persistence before submission</FONT>>]
+g [fillcolor="#ffffff",label=<<B>Submit once</B><BR/><FONT POINT-SIZE="11">POST /predict/batch |Validate, score and save atomically</FONT>>]
+h [fillcolor="#d5f4ed",label=<<B>Successful response</B><BR/><FONT POINT-SIZE="11">Review record and customer counts <BR/>Export CSV or prepare PDF</FONT>>]
+i [fillcolor="#ffefce",label=<<B>Rejected or uncertain</B><BR/><FONT POINT-SIZE="11">Correct a definite rejection <BR/>Reconcile an uncertain write before retry</FONT>>]
+
+a->b->c
+c->d
+c->e
+a->f->g
+g->h
+g->i
+{rank=same;b;f}
+{rank=same;c;g}
+
+}

@@ -208,3 +208,13 @@ $RECYCLE.BIN/
 /day19_*.prof
 /day19_step*.py
 /.customer-behavior-day19-password
+
+# Local Day 20 downloads and preflight output
+/Customer_Behavior_Report.pdf
+/Day20_report_and_docs.zip
+/day20_step404_evidence.zip
+/day20_step400.py
+/day20_step400.txt
+/day20_step400_*.json
+/Customer_Behavior_Prediction_Demo.mp4
+/config_backup_*.yaml

@@ -4,7 +4,9 @@ A machine learning and deep learning platform designed to analyze historical ret
 
 ## Project Status
 
-**Week 4 · Day 19 — Local Docker Compose deployment verified. Fresh dashboard loads still exceed the three-second target.**
+**Week 4 · Day 20 — The technical report and handover guide are ready for review.** The local Docker deployment passed its functional checks. Fresh dashboard loads exceeded the three-second target.
+
+[Technical report (PDF)](docs/Customer_Behavior_Report.pdf) · [Handover guide](docs/day20_handover.md) · [Demo and API guide](docs/day20_demo.md) · [OpenAPI contract](docs/openapi.json)
 
 - Week 1: Data processing, exploratory data analysis and feature engineering — Completed.
 - Week 2: Classical machine learning, CLV regression and customer segmentation — Completed.
@@ -17,7 +19,24 @@ A machine learning and deep learning platform designed to analyze historical ret
 - Day 17: Historical PostgreSQL population, Streamlit segmentation dashboard, interactive filters, churn-risk leaderboard, revenue analytics and forecasting — Implemented and tested.
 - Day 18: Individual customer explanations, customer search, CSV batch upload and PDF/CSV downloads — Implemented and tested locally; browser upload/download acceptance remains outstanding.
 - Day 19 — FastAPI, Streamlit and a restored PostgreSQL copy ran together under Docker Compose. See [Local Docker deployment](#local-docker-deployment).
-- Remaining work includes independent held-out evaluation, recommendations, browser batch upload and download verification, fresh-load performance and final handover.
+- Day 20 — Reconciled seven churn models and 141 training epochs with the saved experiment logs. The report includes a three-page mathematics appendix.
+
+## Review the results
+
+The September 2011 snapshot contains 5,224 scored customers. The model flagged 3,344 (64.01%) at a 0.50 threshold. This rate describes predicted risk. The separate validation cohort contains 784 customers with known outcomes.
+
+| Question | Evidence |
+|---|---|
+| Which customers may churn? | [LightGBM](docs/evaluation/churn.csv) led on validation ROC-AUC (0.8103) with 84.19% recall. XGBoost reached 100% recall by flagging everyone, including 335 false positives. |
+| How much might customers spend? | [Extra Trees](docs/evaluation/clv.csv) achieved validation R² of 0.6607 and MAE of £465.33 for 90-day net spending. |
+| How do customers differ? | [Clustering results](docs/evaluation/segments.csv) support four K-Means segments. The handover guide describes each group. |
+| How did training progress? | [Epoch history](docs/evaluation/loss.csv) covers the ANN, LSTM and autoencoder. Pages 5–6 of the report plot the curves. |
+
+See the [system architecture](docs/architecture.png), [database relationships](docs/er.png) and [dashboard workflow](docs/workflow.png). For the local rehearsal, follow [Local Docker deployment](#local-docker-deployment). It requires the trusted backup and local artifacts.
+
+To rebuild the four CSV tables, run `python docs/evaluation/build_tables.py` from the repository root with the original experiment logs under `models_artifacts/`. You can also supply the extracted log directory as the first argument. The script overwrites the four tables without training models or accessing PostgreSQL.
+
+**Open checks** include independent held-out evaluation, clean-machine deployment, browser batch uploads and downloads, fresh-load performance and final handover review. Recommendation outputs remain pending.
 
 ## Key Features
 
@@ -1119,7 +1138,9 @@ Individual customer explainability, dashboard batch upload and reporting are imp
 | Streamlit analytics dashboard (Day 17) | Implemented and tested; initial-load acceptance outstanding |
 | Customer search, individual SHAP/LIME, dashboard batch upload and PDF/CSV exports (Day 18) | Implemented and tested locally; browser acceptance outstanding |
 | Docker Compose deployment (Day 19) | Verified locally with an isolated database copy. Fresh-load target remains open. |
-| Final documentation and demonstration | Pending |
+| Technical report, diagrams and API guide | Available for review |
+| Recorded walkthrough | Completed and available separately |
+| Final handover review | Pending |
 
 ## Dataset Attribution
 

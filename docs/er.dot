@@ -1,0 +1,57 @@
+digraph G {
+ graph [bgcolor="#f6f9fc",pad=.35,nodesep=.38,ranksep=.75,fontname="DejaVu Sans Bold",fontsize=21,fontcolor="#132e49",labelloc=t,labeljust=l,dpi=160,label="02    PostgreSQL 15    /    Customer behavior schema\n"]
+ node [shape=plain,fontname="DejaVu Sans",fontsize=10,fontcolor="#142e4c"]
+ edge [color="#447690",penwidth=1.5,arrowsize=.75,fontname="DejaVu Sans",fontsize=10,fontcolor="#234864"]
+customers [label=<<TABLE CELLPADDING="5" CELLSPACING="0" BORDER="1" COLOR="#99b2c9" CELLBORDER="0" BGCOLOR="white"><TR><TD COLSPAN="3" BGCOLOR="#143654"><FONT COLOR="white" POINT-SIZE="13"><B>customers</B>    5,942</FONT></TD></TR><TR><TD BGCOLOR="#dcf5ed"><B>PK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">customer_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">country</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">created_at</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">timestamptz</TD></TR>
+</TABLE>>]
+transactions [label=<<TABLE CELLPADDING="5" CELLSPACING="0" BORDER="1" COLOR="#99b2c9" CELLBORDER="0" BGCOLOR="white"><TR><TD COLSPAN="3" BGCOLOR="#143654"><FONT COLOR="white" POINT-SIZE="13"><B>transactions</B>    1,033,036</FONT></TD></TR><TR><TD BGCOLOR="#dcf5ed"><B>PK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">transaction_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#dcf5ed"><B>FK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">customer_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint ?</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">invoice</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">stock_code</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">description</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text ?</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">quantity</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">invoice_date</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">timestamp</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">price</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">numeric</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">country</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">is_administrative</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">is_voucher</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">requires_review</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">is_cancellation</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">has_customer_id</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">is_valid_price</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">transaction_type</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">transaction_value</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">numeric</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">is_quantity_outlier</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">is_price_outlier</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">boolean</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">is_statistical_outlier</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">boolean</TD></TR>
+</TABLE>>]
+segments [label=<<TABLE CELLPADDING="5" CELLSPACING="0" BORDER="1" COLOR="#99b2c9" CELLBORDER="0" BGCOLOR="white"><TR><TD COLSPAN="3" BGCOLOR="#143654"><FONT COLOR="white" POINT-SIZE="13"><B>segments</B>    5,224</FONT></TD></TR><TR><TD BGCOLOR="#dcf5ed"><B>PK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">segment_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#dcf5ed"><B>FK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">customer_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">prediction_date</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">date</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">cluster_id</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">integer</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">segment_name</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">created_at</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">timestamptz</TD></TR>
+<TR><TD COLSPAN="3" BGCOLOR="#ffefce">UNIQUE (customer_id, prediction_date)</TD></TR></TABLE>>]
+predictions [label=<<TABLE CELLPADDING="5" CELLSPACING="0" BORDER="1" COLOR="#99b2c9" CELLBORDER="0" BGCOLOR="white"><TR><TD COLSPAN="3" BGCOLOR="#143654"><FONT COLOR="white" POINT-SIZE="13"><B>predictions</B>    5,224</FONT></TD></TR><TR><TD BGCOLOR="#dcf5ed"><B>PK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">prediction_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#dcf5ed"><B>FK</B></TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">customer_id</TD><TD BGCOLOR="#dcf5ed" ALIGN="LEFT">bigint</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">prediction_date</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">date</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">prediction_horizon_days</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">integer</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">churn_probability</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">float8</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">churn_threshold</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">float8</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">churn_class</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">integer</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">predicted_clv</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">numeric</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">churn_model_name</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">churn_experiment_id</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">clv_model_name</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#eef4fa"><B> </B></TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">clv_experiment_id</TD><TD BGCOLOR="#eef4fa" ALIGN="LEFT">text</TD></TR>
+<TR><TD BGCOLOR="#ffffff"><B> </B></TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">created_at</TD><TD BGCOLOR="#ffffff" ALIGN="LEFT">timestamptz</TD></TR>
+</TABLE>>]
+customers -> transactions [label="0..1"]
+customers -> segments [label="1"]
+customers -> predictions [label="1"]
+{rank=same;transactions;segments;predictions}
+legend [label="PK  Primary key       FK  Foreign key       ?  Nullable       All foreign keys reference customers.customer_id with ON DELETE RESTRICT.\nEach customer may have zero or more rows in each child table. Counts describe the rehearsal snapshot.",fontsize=11]
+transactions -> legend [style=invis]
+}

@@ -1,0 +1,30 @@
+digraph G {
+ graph [bgcolor="#f6f9fc",pad=.4,nodesep=.35,ranksep=.52,fontname="DejaVu Sans Bold",fontsize=19,fontcolor="#132e49",labelloc=t,labeljust=l,dpi=160]
+ node [shape=box,style="filled,rounded",margin="0.22,0.15",fontname="DejaVu Sans",fontsize=12,fillcolor="#ffffff",color="#a9bfd3",fontcolor="#142e4c",penwidth=1.4]
+ edge [color="#526e8c",penwidth=1.4,arrowsize=.75,fontname="DejaVu Sans",fontsize=10,fontcolor="#334e68"]
+ label="01    Customer behavior platform    /    Data flow\n"
+raw [fillcolor="#e0ebfd",label=<<B>Online Retail II</B><BR/><FONT POINT-SIZE="11">Historical Excel workbook</FONT>>]
+clean [fillcolor="#ffffff",label=<<B>Clean and validate</B><BR/><FONT POINT-SIZE="11">Transactions and return flags</FONT>>]
+features [fillcolor="#ffffff",label=<<B>Customer features</B><BR/><FONT POINT-SIZE="11">1 Sep 2011 snapshot <BR/>90-day outcome window</FONT>>]
+train [fillcolor="#ffffff",label=<<B>Offline development</B><BR/><FONT POINT-SIZE="11">Training and validation <BR/>Churn, CLV and clustering</FONT>>]
+models [fillcolor="#d5f4ed",label=<<B>Fitted artifacts</B><BR/><FONT POINT-SIZE="11">LightGBM and Extra Trees <BR/>Read-only mounts</FONT>>]
+aux [fillcolor="#ffefce",label=<<B>Offline analyses</B><BR/><FONT POINT-SIZE="11">ANN, LSTM and autoencoder <BR/>SHAP, LIME and PDP</FONT>>]
+db [fillcolor="#e0ebfd",label=<<B>PostgreSQL 15</B><BR/><FONT POINT-SIZE="11">Rehearsal copy on 5433 <BR/>Dedicated volume</FONT>>]
+api [fillcolor="#d5f4ed",label=<<B>FastAPI</B><BR/><FONT POINT-SIZE="11">Host 8001 <BR/>GET /health and /models/metadata <BR/>POST /predict <BR/>POST /predict/batch</FONT>>]
+ui [fillcolor="#d5f4ed",label=<<B>Streamlit</B><BR/><FONT POINT-SIZE="11">Host 8502 <BR/>Five workspaces</FONT>>]
+user [fillcolor="#e0ebfd",label=<<B>Marketing and retention</B><BR/><FONT POINT-SIZE="11">Review risk and value <BR/>Download CSV or PDF</FONT>>]
+
+raw->clean->features->train
+features->aux
+train->models
+clean->db [label=" historical import"]
+train->db [label=" historical scores and segments"]
+models->api
+api->db [label=" persist"]
+db->ui [label=" analytics reads"]
+api->ui [dir=both,label=" batch via localhost:8000"]
+models->ui [label=" local explanations"]
+ui->user
+{rank=same;db;api}
+
+}
